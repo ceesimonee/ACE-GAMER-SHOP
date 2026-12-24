@@ -1,0 +1,40 @@
+# Deployment checklist
+
+## Supabase
+
+1. In Supabase SQL Editor, run `supabase/schema.sql`.
+2. Review the drive prices in `supabase/migrations/001_reference_drive_pricing.sql`, then run it. Values are copied from the reference site and should be confirmed as Ace Gamer Shop's prices. The migration only updates rows still priced at zero.
+3. Run `supabase/migrations/002_order_statuses.sql` to normalize existing `new` orders to `pending`.
+4. Run `supabase/migrations/003_orders_month_index.sql` for fast monthly order lookups.
+5. In Authentication → Users, create the shop administrator account. Set that exact email in the server's `ADMIN_EMAILS` variable.
+
+## Server environment
+
+Copy `.env.example` to `.env` and set:
+
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` from the project's API settings.
+- `ADMIN_EMAILS` to the real admin user's email.
+- `CLIENT_ORIGIN` to the deployed HTTPS domain.
+- `FACEBOOK_MESSENGER_URL` to the shop's official contact destination.
+- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` only if order alerts are wanted.
+
+Keep the Supabase secret key server-only. It must not be assigned to a `VITE_*` variable or committed in the ZIP. Rotate any secret key that was shared in screenshots or chats.
+
+## Build and smoke check
+
+From the project root, run:
+
+```powershell
+npm ci
+npm run build
+npm start
+```
+
+Confirm `/api/health` reports `configured: true`, the catalog and drive prices load, the admin account can access the order list, and a test order is handled only after the shop has verified its prices, shipping, and Messenger URL. The checkout records a preferred payment method but does not collect payment; staff confirm payment manually. Do not mark an order paid until funds are verified.
+
+## Remaining shop configuration
+
+- Review add-on prices, stock, and shipping methods in Admin.
+- Confirm the Facebook destination and each payment method's instructions with the shop. The page does not integrate a payment gateway.
+- Check that `CLIENT_ORIGIN` and Supabase Auth's Site URL / redirect URLs match the production domain.
+- Confirm game thumbnails are acceptable for the shop. Replace linked video thumbnails with shop-authorized cover art where needed.

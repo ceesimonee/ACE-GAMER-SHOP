@@ -1,0 +1,6 @@
+import { HardDrive, X } from 'lucide-react';
+import { money } from '../../lib/catalog.js';
+
+export default function DrivePicker({ store, drive, setModal, onPickDrive }) {
+  return <div className="modal-backdrop"><div className="modal drive-modal" role="dialog" aria-modal="true" aria-labelledby="drive-title"><button className="close" aria-label="Close drive picker" onClick={() => drive && setModal('')}><X/></button><div className="eyebrow">SYSTEM CONFIGURATION / 01</div><h2 id="drive-title">Choose your drive size</h2><p className="modal-sub">Piliin muna ang laki ng drive mo bago pumili ng games.</p>{!store.drives.length && <p className="form-error">Drive options are unavailable. Contact the shop or retry the store connection.</p>}<div className="drive-options">{store.drives.map(item => <button key={item.id} onClick={() => onPickDrive(item)} className={drive?.id === item.id ? 'chosen' : ''}><span className="drive-glyph"><HardDrive size={20}/></span><span><b>{item.label}</b><small>{item.usable_gb} GB usable</small></span><b className="drive-price">{money(item.price)}</b></button>)}</div><button className="primary full" disabled={!store.drives.length} onClick={() => drive ? setModal('') : store.drives[0] && onPickDrive(store.drives[0])}>✅ START PICKING GAMES</button></div></div>;
+}
