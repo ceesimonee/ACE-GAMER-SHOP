@@ -22,6 +22,16 @@ Use Node.js 20 or newer and npm.
 
 To build and serve the production client from Express, run `npm run build` then `npm start` (default `http://localhost:3001`). Deploy the Node server and static client together, set production environment variables, and set `CLIENT_ORIGIN` to the deployed origin.
 
+### Vercel frontend + separate Express backend
+
+Vercel's Vite deployment serves the React build, but it does not start this project's nested Express server automatically. Deploy the Express server as a Node web service (for example, on Render), then configure:
+
+- On the backend service: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `ADMIN_EMAILS`, and `CLIENT_ORIGIN` set to the exact Vercel site origin (for example, `https://your-site.vercel.app`). Set Telegram variables only if alerts are enabled.
+- On Vercel → Project Settings → Environment Variables: set `VITE_API_BASE_URL` to the backend's public HTTPS origin, without a trailing slash (for example, `https://your-api-service.onrender.com`). Add it to Production and Preview as needed, then redeploy so Vite rebuilds with it.
+- Verify `https://your-api-service.onrender.com/api/health` returns JSON and the Vercel site loads its catalog.
+
+Keep `SUPABASE_SECRET_KEY` only on the backend. Never add it to a `VITE_*` variable.
+
 ## Supabase setup checklist
 
 - Run the SQL once; it creates `games`, `drive_tiers`, `addons`, `shipping_methods`, `orders`, and `order_items`, plus starter drive tiers, add-ons, and shipping methods.

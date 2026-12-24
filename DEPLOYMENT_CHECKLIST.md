@@ -20,6 +20,10 @@ Copy `.env.example` to `.env` and set:
 
 Keep the Supabase secret key server-only. It must not be assigned to a `VITE_*` variable or committed in the ZIP. Rotate any secret key that was shared in screenshots or chats.
 
+## Vercel frontend with a separate backend
+
+The Vercel Vite deployment serves the frontend; it does not automatically run this project's Express server. Deploy the project as a Node web service (for example, on Render): use `npm ci && npm run build` as the build command and `npm start` as the start command. Set the backend environment variables above, including `CLIENT_ORIGIN` as the exact Vercel origin. In Vercel project environment variables, set `VITE_API_BASE_URL` to the backend's public HTTPS origin, with no trailing slash, then redeploy. Confirm the backend `/api/health` endpoint responds before checking the catalog in the browser.
+
 ## Build and smoke check
 
 From the project root, run:
