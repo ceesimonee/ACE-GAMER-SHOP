@@ -72,8 +72,14 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
     const { customer = {}, driveTierId, gameIds = [], addons = [], shippingMethod, paymentMethod } = req.body || {};
     const required = ['name','phone','address','barangay'];
     if (required.some(k => !String(customer[k] || '').trim()) || !driveTierId || !shippingMethod || !paymentMethod) return res.status(400).json({ error:'Fill in all required customer, drive, shipping, and payment fields.' });
-    const customerLimits = { name:100, phone:30, address:500, barangay:120, landmark:250 };
+    const customerLimits = { name:100, phone:30, address:500, barangay:120, landmark:250, facebook_profile_url:2048 };
     if (Object.entries(customerLimits).some(([key, limit]) => String(customer[key] || '').trim().length > limit)) return res.status(400).json({ error:'One or more customer details are too long.' });
+    const facebookProfileUrl = String(customer.facebook_profile_url || '').trim();
+    if (facebookProfileUrl) {
+      let profile;
+      try { profile = new URL(facebookProfileUrl); } catch { return res.status(400).json({error:'Enter a valid Facebook profile link or leave it blank.'}); }
+      if (profile.protocol !== 'https:' || !['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com','m.me'].includes(profile.hostname.toLowerCase())) return res.status(400).json({error:'Enter a valid Facebook profile link or leave it blank.'});
+    }
     if (!Array.isArray(gameIds) || gameIds.length < 1 || gameIds.length > 300 || new Set(gameIds).size !== gameIds.length || !Array.isArray(addons) || addons.some(a => !Number.isInteger(Number(a.quantity)) || Number(a.quantity) < 1 || Number(a.quantity) > 20)) return res.status(400).json({ error:'Choose at least one game and verify your add-on selection.' });
     if (new Set(addons.map(a => a.id)).size !== addons.length) return res.status(400).json({ error:'An add-on was selected more than once.' });
     if (!['GCash','Maya','Bank Transfer','COD'].includes(String(paymentMethod).trim())) return res.status(400).json({ error:'Choose a supported payment method.' });
@@ -104,7 +110,7 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
       if (!exists) { codeAvailable = true; break; }
     }
     if (!codeAvailable) return res.status(503).json({error:'Could not generate an order code. Please try again.'});
-    const orderData = {code, customer_name:String(customer.name).trim(),contact_number:String(customer.phone).trim(),address:String(customer.address).trim(),barangay:String(customer.barangay).trim(),landmark:String(customer.landmark || '').trim() || null,drive_tier_id:drive.data.id,drive_label:drive.data.label,drive_usable_gb:drive.data.usable_gb,shipping_method:shipping.data.name,payment_method:String(paymentMethod).trim(),total};
+    const orderData = {code, customer_name:String(customer.name).trim(),contact_number:String(customer.phone).trim(),address:String(customer.address).trim(),barangay:String(customer.barangay).trim(),landmark:String(customer.landmark || '').trim() || null,facebook_profile_url:facebookProfileUrl || null,drive_tier_id:drive.data.id,drive_label:drive.data.label,drive_usable_gb:drive.data.usable_gb,shipping_method:shipping.data.name,payment_method:String(paymentMethod).trim(),total};
     const {data:order,error:orderError} = await supabase.from('orders').insert(orderData).select('id,code,total,drive_label,created_at').single();
     if (orderError) throw orderError;
     const lineItems = [
@@ -117,6 +123,7 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
     }
     const summary = [
       `ACE GAMER SHOP ORDER ${order.code}`,`Name: ${orderData.customer_name}`,`Contact: ${orderData.contact_number}`,
+      `Facebook profile: ${orderData.facebook_profile_url || 'Not provided'}`,
       `Address: ${orderData.address}, ${orderData.barangay}${orderData.landmark ? ` (${orderData.landmark})` : ''}`,
       `Drive: ${drive.data.label} · ${drive.data.usable_gb}GB usable`,`Games (${games.data.length}, ${used.toFixed(1)}GB):`,
       ...(games.data.length ? games.data.map(g => `• ${g.name} — ${g.size_gb}GB`) : ['• No games selected']),

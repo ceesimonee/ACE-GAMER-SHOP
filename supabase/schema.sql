@@ -32,7 +32,7 @@ create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
   customer_name text not null, contact_number text not null, address text not null,
-  barangay text not null, landmark text,
+  barangay text not null, landmark text, facebook_profile_url text,
   drive_tier_id uuid references public.drive_tiers(id) on delete set null,
   drive_label text not null, drive_usable_gb numeric(10,2) not null,
   shipping_method text not null, payment_method text not null,

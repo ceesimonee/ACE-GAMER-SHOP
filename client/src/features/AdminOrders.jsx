@@ -26,7 +26,7 @@ function OrderDetails({ order, onClose }) {
       <h2 id="order-detail-title">{order.code}</h2>
       <p className="modal-sub">Received {dateLabel(order.created_at)}</p>
       <div className="order-detail-grid">
-        <section className="order-detail-section"><h3>Customer</h3><dl><dt>Name</dt><dd>{order.customer_name || '—'}</dd><dt>Contact number</dt><dd>{order.contact_number || '—'}</dd><dt>Address</dt><dd>{order.address || '—'}</dd><dt>Barangay</dt><dd>{order.barangay || '—'}</dd><dt>Landmark</dt><dd>{order.landmark || 'None provided'}</dd></dl></section>
+        <section className="order-detail-section"><h3>Customer</h3><dl><dt>Name</dt><dd>{order.customer_name || '—'}</dd><dt>Contact number</dt><dd>{order.contact_number || '—'}</dd><dt>Facebook profile</dt><dd>{order.facebook_profile_url ? <a href={order.facebook_profile_url} target="_blank" rel="noopener noreferrer">Open buyer profile ↗</a> : 'Not provided'}</dd><dt>Address</dt><dd>{order.address || '—'}</dd><dt>Barangay</dt><dd>{order.barangay || '—'}</dd><dt>Landmark</dt><dd>{order.landmark || 'None provided'}</dd></dl></section>
         <section className="order-detail-section"><h3>Delivery and payment</h3><dl><dt>Drive</dt><dd>{order.drive_label || '—'} · {Number(order.drive_usable_gb || 0).toLocaleString()} GB usable</dd><dt>Shipping</dt><dd>{order.shipping_method || '—'}</dd><dt>Preferred payment</dt><dd>{order.payment_method || '—'}</dd><dt>Order total</dt><dd className="order-detail-total">{money(order.total)}</dd><dt>Payment state</dt><dd>{order.status === 'paid' ? 'Marked paid by staff' : 'Not marked paid'}</dd></dl></section>
       </div>
       <section className="order-detail-section order-items-section"><h3>Selected games <span>{games.length} · {used.toFixed(1)} GB</span></h3>{games.length ? <ul>{games.map((item, index) => <li key={`${item.item_name}-${index}`}><span>{item.item_name}</span><small>{Number(item.size_gb).toFixed(1)} GB</small></li>)}</ul> : <p className="empty-inline">No game line items were saved.</p>}</section>
@@ -46,7 +46,7 @@ export default function AdminOrders({ orders, onStatus, onMonthChange, loading, 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return orders.filter(order => (statusFilter === 'all' || (order.status || 'pending') === statusFilter)
-      && (!needle || [order.code, order.customer_name, order.contact_number, order.barangay, order.address]
+      && (!needle || [order.code, order.customer_name, order.contact_number, order.facebook_profile_url, order.barangay, order.address]
         .some(value => String(value || '').toLowerCase().includes(needle))));
   }, [orders, search, statusFilter]);
 

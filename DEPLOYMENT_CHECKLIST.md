@@ -6,7 +6,9 @@
 2. Review the drive prices in `supabase/migrations/001_reference_drive_pricing.sql`, then run it. Values are copied from the reference site and should be confirmed as Ace Gamer Shop's prices. The migration only updates rows still priced at zero.
 3. Run `supabase/migrations/002_order_statuses.sql` to normalize existing `new` orders to `pending`.
 4. Run `supabase/migrations/003_orders_month_index.sql` for fast monthly order lookups.
-5. In Authentication → Users, create the shop administrator account. Set that exact email in the server's `ADMIN_EMAILS` variable.
+5. Run `supabase/migrations/004_order_facebook_profile.sql` to store the optional buyer Facebook profile link on orders.
+6. In Authentication → Users, create the shop administrator account. Set that exact email in the server's `ADMIN_EMAILS` variable.
+
 
 ## Server environment
 
@@ -42,3 +44,4 @@ Confirm `/api/health` reports `configured: true`, the catalog and drive prices l
 - Confirm the Facebook destination and each payment method's instructions with the shop. The page does not integrate a payment gateway.
 - Check that `CLIENT_ORIGIN` and Supabase Auth's Site URL / redirect URLs match the production domain.
 - Confirm game thumbnails are acceptable for the shop. Replace linked video thumbnails with shop-authorized cover art where needed.
+

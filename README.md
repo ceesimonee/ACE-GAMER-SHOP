@@ -14,7 +14,7 @@ A customer storefront and admin console built with **Supabase, Express, React, a
 
 Use Node.js 20 or newer and npm.
 
-1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql`, then `supabase/migrations/001_reference_drive_pricing.sql`, `supabase/migrations/002_order_statuses.sql`, and `supabase/migrations/003_orders_month_index.sql`. The price migration fills only zero-price drive rows with the prices visible on the public reference site; change them in Admin → Drives to your shop's approved prices.
+1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql`, then `supabase/migrations/001_reference_drive_pricing.sql`, `supabase/migrations/002_order_statuses.sql`, and `supabase/migrations/003_orders_month_index.sql`, then `supabase/migrations/004_order_facebook_profile.sql`. The price migration fills only zero-price drive rows with the prices visible on the public reference site; change them in Admin → Drives to your shop's approved prices.
 2. In **Project Settings → API Keys**, copy the project URL, publishable key, and secret key. Put them in a copied `.env` file using `.env.example` as the guide. Set both the server `SUPABASE_URL`/`SUPABASE_ANON_KEY` and browser `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`. Set `SUPABASE_SECRET_KEY` to the server secret key and keep it private. The older `SUPABASE_SERVICE_ROLE_KEY` name is also supported.
 3. In **Authentication → Users**, create an administrator user. Put its exact email in `ADMIN_EMAILS` in `.env`. Set the Auth site's local and deployed redirect URLs as appropriate.
 4. Add the shop's Messenger URL and optional Telegram bot token/chat ID in `.env`.
@@ -41,9 +41,9 @@ Keep `SUPABASE_SECRET_KEY` only on the backend. Never add it to a `VITE_*` varia
 
 ## Payments and orders
 
-Checkout records the customer's selected payment method (GCash, Maya, bank transfer, or COD) and submits an order request. It does not charge a card or wallet. The shop confirms the amount, payment instructions, and delivery with the customer through Messenger. Do not describe an order as paid until the shop confirms it. The admin console can move requests through pending, confirmed, paid, shipped, completed, and cancelled.
+Checkout records the customer's selected payment method (GCash, Maya, bank transfer, or COD), an optional Facebook profile link, and submits an order request. It does not charge a card or wallet. The shop confirms the amount, payment instructions, and delivery with the customer through Messenger. Do not describe an order as paid until the shop confirms it. The admin console can move requests through pending, confirmed, paid, shipped, completed, and cancelled.
 
-Monthly PDF reports include the customer name, contact number, delivery address, item counts, preferred payment, status, and order total. Keep downloaded reports in the shop's private records.
+Admin order details include a customer-provided Facebook profile link when supplied. Monthly PDF reports include the customer name, contact number, delivery address, item counts, preferred payment, status, and order total. Keep downloaded reports in the shop's private records.
 
 The app does not reserve add-on inventory or book couriers. Staff must confirm availability and shipping manually. Telegram alerts are optional and include the customer's order details, so only configure a bot/chat controlled by the shop.
 
@@ -62,3 +62,4 @@ The included drive prices are copied from the public reference as starter values
 Edit `public/catalog/games.json`. Each item has `name`, `size_gb`, `category`, `tier`, `is_new`, `is_hv`, and `image_url`. Tiers in this file use `low`, `mid`, or `high`. The importer maps those to the database's existing tier values. Game pictures currently use thumbnails from the gameplay videos linked on the Ace Gamer Shop page. Replace an `image_url` with a shop-owned/authorized cover image URL whenever you prefer.
 
 The file contains 700 unique catalog entries parsed from the supplied PC games page, including its low/mid/high ratings, sizes, and new-release section. Some genre categories are initial name-based groupings; adjust them in this file as needed. Re-importing the list updates matching game names and adds new ones; it does not remove games that you deleted from the JSON. Delete old rows from Admin → Games when you want them removed from the live Supabase catalog.
+

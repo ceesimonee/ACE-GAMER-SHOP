@@ -5,7 +5,7 @@ export const categories = [
 ];
 
 export const paymentMethods = ['GCash', 'Maya', 'Bank Transfer', 'COD'];
-export const blankCustomer = { name: '', phone: '', address: '', barangay: '', landmark: '' };
+export const blankCustomer = { name: '', phone: '', address: '', barangay: '', landmark: '', facebook_profile_url: '' };
 
 export const money = value => `₱${Number(value || 0).toLocaleString('en-PH', {
   minimumFractionDigits: 2,
