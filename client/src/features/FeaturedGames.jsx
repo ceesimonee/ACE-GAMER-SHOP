@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { tierName } from '../lib/catalog.js';
 
@@ -17,35 +17,71 @@ function descriptionFor(game) {
   return 'Explore new places, take on challenging missions, and enjoy an action-packed adventure.';
 }
 
+function shuffledGames(games) {
+  const shuffled = [...games];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function nextIndexWithDifferentGame(games, start, forbiddenId) {
+  if (!games.length) return 0;
+  let index = start % games.length;
+  for (let attempts = 0; attempts < games.length && games[index]?.id === forbiddenId; attempts += 1) {
+    index = (index + 1) % games.length;
+  }
+  return index;
+}
+
 export default function FeaturedGames({ games, selected, onToggleGame }) {
-  const featured = useMemo(() => {
-    const shuffled = [...games];
-    for (let index = shuffled.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
-    }
-    return shuffled;
-  }, [games]);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const featured = useMemo(() => shuffledGames(games), [games]);
+  const railSequence = useMemo(() => shuffledGames(games), [games]);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [railIndex, setRailIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const heroGameId = featured[heroIndex]?.id;
+  const heroGameIdRef = useRef(heroGameId);
+  heroGameIdRef.current = heroGameId;
 
   useEffect(() => {
     if (featured.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setActiveIndex(index => (index + 1) % featured.length), 7800);
+    const timer = window.setInterval(() => setHeroIndex(index => (index + 1) % featured.length), 7800);
     return () => window.clearInterval(timer);
   }, [featured.length, paused]);
 
+  useEffect(() => {
+    if (railSequence.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => setRailIndex(index => {
+      return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
+    }), 5100);
+    return () => window.clearInterval(timer);
+  }, [railSequence.length, paused]);
+
+  useEffect(() => {
+    if (railSequence.length > 1 && railSequence[railIndex]?.id === heroGameId) {
+      setRailIndex(index => nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameId));
+    }
+  }, [heroGameId, railIndex, railSequence]);
+
   if (!featured.length) return null;
 
-  const activeGame = featured[activeIndex] || featured[0];
-  const move = direction => setActiveIndex(index => (index + direction + featured.length) % featured.length);
+  const activeGame = featured[heroIndex] || featured[0];
+  const displayRailIndex = railSequence.length > 1 && railSequence[railIndex]?.id === activeGame.id
+    ? nextIndexWithDifferentGame(railSequence, (railIndex + 1) % railSequence.length, activeGame.id)
+    : railIndex;
+  const move = direction => setHeroIndex(index => (index + direction + featured.length) % featured.length);
+  const moveRailTo = index => setRailIndex(index);
+  const moveHeroTo = index => setHeroIndex(index);
+  const safeRailIndex = (index, forbiddenId) => nextIndexWithDifferentGame(railSequence, index, forbiddenId);
   const dotCount = Math.min(9, featured.length);
-  const dotStart = Math.max(0, Math.min(activeIndex - Math.floor(dotCount / 2), featured.length - dotCount));
+  const dotStart = Math.max(0, Math.min(heroIndex - Math.floor(dotCount / 2), featured.length - dotCount));
   const railCount = Math.min(11, featured.length);
-  const railStart = (activeIndex - Math.floor(railCount / 2) + featured.length) % featured.length;
+  const railStart = (displayRailIndex - Math.floor(railCount / 2) + railSequence.length) % railSequence.length;
   const railGames = Array.from({ length: railCount }, (_, offset) => ({
-    game: featured[(railStart + offset) % featured.length],
-    index: (railStart + offset) % featured.length,
+    game: railSequence[(railStart + offset) % railSequence.length],
+    index: (railStart + offset) % railSequence.length,
   }));
 
   return <section className="featured-games" aria-label="Featured games" onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
@@ -62,18 +98,18 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         </button>
       </div>
       <div className="featured-controls">
-        <div className="featured-dots" aria-label={`Featured game ${activeIndex + 1} of ${featured.length}`}>{Array.from({ length: dotCount }, (_, offset) => {
+        <div className="featured-dots" aria-label={`Featured game ${heroIndex + 1} of ${featured.length}`}>{Array.from({ length: dotCount }, (_, offset) => {
           const index = dotStart + offset;
           const game = featured[index];
-          return <button key={game.id} className={index === activeIndex ? 'active' : ''} aria-label={`Show ${game.name}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => setActiveIndex(index)}/>;
+          return <button key={game.id} className={index === heroIndex ? 'active' : ''} aria-label={`Show ${game.name}`} aria-current={index === heroIndex ? 'true' : undefined} onClick={() => moveHeroTo(index)}/>;
         })}</div>
         <button className="featured-arrow" onClick={() => move(-1)} aria-label="Previous featured game"><ChevronLeft size={18}/></button>
         <button className="featured-arrow" onClick={() => move(1)} aria-label="Next featured game"><ChevronRight size={18}/></button>
       </div>
     </div>
     <div className="featured-rail-head"><b>🎮 RANDOM PICKS</b><span>Tap a card to feature it · Add directly to your build</span></div>
-    <div className="featured-rail" aria-label="Random games">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === activeIndex ? 'active' : ''}`} key={game.id}>
-      <button className="featured-tile-pick" onClick={() => setActiveIndex(index)} aria-label={`Feature ${game.name}`}>
+    <div className="featured-rail" aria-label="Independent random game carousel">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
+      <button className="featured-tile-pick" onClick={() => moveRailTo(safeRailIndex(index, activeGame.id))} aria-label={`Feature ${game.name} in the lower carousel`}>
         {game.image_url && <img src={game.image_url} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
       </button>
       <button className={`featured-tile-add ${selected.includes(game.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(game)} aria-label={`${selected.includes(game.id) ? 'Remove' : 'Add'} ${game.name} ${selected.includes(game.id) ? 'from' : 'to'} build`}>
