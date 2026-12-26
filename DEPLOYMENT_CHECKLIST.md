@@ -16,6 +16,7 @@ Copy `.env.example` to `.env` and set:
 
 - `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` from the project's API settings.
 - `ADMIN_EMAILS` to the real admin user's email.
+- `STEAMGRIDDB_API_KEY` to a key generated under your SteamGridDB profile preferences. This key is server-only and enables the Admin game editor's cover search.
 - `CLIENT_ORIGIN` to the deployed HTTPS domain.
 - `FACEBOOK_MESSENGER_URL` to the shop's official contact destination.
 - `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` only if order alerts are wanted.
@@ -43,5 +44,5 @@ Confirm `/api/health` reports `configured: true`, the catalog and drive prices l
 - Review add-on prices, stock, and shipping methods in Admin.
 - Confirm the Facebook destination and each payment method's instructions with the shop. The page does not integrate a payment gateway.
 - Check that `CLIENT_ORIGIN` and Supabase Auth's Site URL / redirect URLs match the production domain.
-- Confirm game thumbnails are acceptable for the shop. Replace linked video thumbnails with shop-authorized cover art where needed.
+- Review cover search matches before saving each game's artwork; similarly named editions can have different covers. Check SteamGridDB's current terms and image rights for commercial use before publishing artwork.
 

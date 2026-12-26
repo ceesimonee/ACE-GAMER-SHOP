@@ -212,6 +212,29 @@ app.post('/api/admin/games/import', db, requireAdmin, async (req,res) => {
   const {data,error}=await supabase.from('games').upsert(cleaned,{onConflict:'name'}).select('id');
   if(error) return fail(res,error); res.json({imported:data.length});
 });
+app.get('/api/admin/covers/search', db, requireAdmin, async (req,res) => {
+  const term = String(req.query.q || '').trim().slice(0,100);
+  const apiKey = process.env.STEAMGRIDDB_API_KEY;
+  if (!apiKey) return res.status(503).json({error:'Cover search is not configured. Add STEAMGRIDDB_API_KEY to the server environment and redeploy.'});
+  if (term.length < 2) return res.status(400).json({error:'Enter at least two characters to search.'});
+  const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
+  try {
+    const search = await fetch(`https://www.steamgriddb.com/api/v2/search/autocomplete/${encodeURIComponent(term)}`, {headers, signal:AbortSignal.timeout(12000)});
+    if (!search.ok) return res.status(search.status === 401 ? 502 : 503).json({error:search.status === 401 ? 'SteamGridDB rejected the API key. Check STEAMGRIDDB_API_KEY.' : 'SteamGridDB search is temporarily unavailable.'});
+    const matches = (await search.json()).data || [];
+    const results = await Promise.all(matches.slice(0,6).map(async match => {
+      const response = await fetch(`https://www.steamgriddb.com/api/v2/grids/game/${encodeURIComponent(match.id)}?dimensions=600x900&types=static&nsfw=false&humor=false`, {headers, signal:AbortSignal.timeout(12000)});
+      if (!response.ok) return [];
+      const images = (await response.json()).data || [];
+      return images.slice(0,4).map(image => ({gameName:match.name, url:image.url, width:image.width, height:image.height}));
+    }));
+    res.set('Cache-Control','private, max-age=300');
+    res.json({results:results.flat().slice(0,18)});
+  } catch (error) {
+    console.error('SteamGridDB cover search failed:',error.message);
+    res.status(503).json({error:'Could not reach SteamGridDB. Try again shortly.'});
+  }
+});
 app.patch('/api/admin/:resource/:id', db, requireAdmin, async (req,res) => {
   const table=tableMap[req.params.resource]; if(!table) return res.sendStatus(404);
   const {id,...patch}=req.body||{}; const {data,error}=await supabase.from(table).update(patch).eq('id',req.params.id).select('*').single();

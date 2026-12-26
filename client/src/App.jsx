@@ -255,6 +255,13 @@ export default function App() {
     } catch (error) { setNotice(error.message); }
   }
 
+  async function searchGameCovers(term) {
+    const data = await api(`/api/admin/covers/search?q=${encodeURIComponent(term)}`, {
+      headers: { authorization: `Bearer ${session?.access_token || ''}` },
+    });
+    return data.results || [];
+  }
+
   async function deleteAdmin(row) {
     if (!window.confirm(`Delete ${row.name || row.label}?`)) return;
     try {
@@ -318,7 +325,7 @@ export default function App() {
 
   return <>
     <header className="topbar"><Brand onHome={() => { setAdmin(false); setDrawer(false); }}/><div className="top-actions"><button className="utility" onClick={() => setModal('restore')}><ArrowUpDown size={16}/> ENTER CODE</button><button className="utility" onClick={() => session ? (admin ? setAdmin(false) : (setAdmin(true), loadAdmin('games'))) : setModal('login')}><ShieldCheck size={16}/> ADMIN</button></div></header>
-    {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
+    {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onSearchCovers={searchGameCovers} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
       store={store} loadError={loadError} reload={reload} query={query} setQuery={setQuery} tier={tier} setTier={setTier} sort={sort} setSort={setSort}
       category={category} setCategory={setCategory} newOnly={newOnly} setNewOnly={setNewOnly} filtered={filtered} page={page} setPage={setPage}
       pageSize={pageSize} totalPages={totalPages} selected={selected} selectedGames={selectedGames} drive={drive} used={used} total={total}
