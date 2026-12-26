@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { tierName } from '../lib/catalog.js';
+import './FeaturedGames.css';
 
 function descriptionFor(game) {
   if (game.description?.trim()) return game.description.trim();
@@ -43,6 +44,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const [paused, setPaused] = useState(false);
   const heroGameId = featured[heroIndex]?.id;
   const heroGameIdRef = useRef(heroGameId);
+  const railRef = useRef(null);
   heroGameIdRef.current = heroGameId;
 
   useEffect(() => {
@@ -64,6 +66,17 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
       setRailIndex(index => nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameId));
     }
   }, [heroGameId, railIndex, railSequence]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      const rail = railRef.current;
+      const activeCard = rail?.querySelector('.featured-tile.active');
+      if (!rail || !activeCard) return;
+      const left = activeCard.offsetLeft - (rail.clientWidth - activeCard.clientWidth) / 2;
+      rail.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [railIndex, heroGameId, railSequence.length]);
 
   if (!featured.length) return null;
 
@@ -108,7 +121,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
       </div>
     </div>
     <div className="featured-rail-head"><b>🎮 RANDOM PICKS</b><span>Tap a card to feature it · Add directly to your build</span></div>
-    <div className="featured-rail" aria-label="Independent random game carousel">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
+    <div className="featured-rail" ref={railRef} aria-label="Independent random game carousel">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
       <button className="featured-tile-pick" onClick={() => moveRailTo(safeRailIndex(index, activeGame.id))} aria-label={`Feature ${game.name} in the lower carousel`}>
         {game.image_url && <img src={game.image_url} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
       </button>
