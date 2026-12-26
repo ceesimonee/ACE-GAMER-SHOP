@@ -2,18 +2,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { tierName } from '../lib/catalog.js';
 
+function descriptionFor(game) {
+  if (game.description?.trim()) return game.description.trim();
+  const category = String(game.category || '').toLocaleLowerCase();
+  if (category.includes('fps') || category.includes('shoot')) return 'Jump into fast-paced firefights, sharpen your aim, and take on intense combat missions.';
+  if (category.includes('fight') || category.includes('anime')) return 'Choose your fighter, master powerful moves, and battle through high-energy matchups.';
+  if (category.includes('horror') || category.includes('survival')) return 'Explore dangerous places, manage your resources, and do what it takes to survive.';
+  if (category.includes('open world')) return 'Explore a world at your own pace, discover new places, and take on missions along the way.';
+  if (category.includes('rpg') || category.includes('jrpg')) return 'Build your skills, grow your party, and set out on a story-driven role-playing adventure.';
+  if (category.includes('racing')) return 'Choose your ride, master each course, and race for the finish line.';
+  if (category.includes('sports')) return 'Take to the field or court and compete through matches, seasons, and challenges.';
+  if (category.includes('strategy') || category.includes('simulation')) return 'Plan your next move, manage your resources, and shape the outcome of each challenge.';
+  if (category.includes('co-op') || category.includes('players')) return 'Team up for shared challenges and enjoy the adventure together.';
+  return 'Explore new places, take on challenging missions, and enjoy an action-packed adventure.';
+}
+
 export default function FeaturedGames({ games, selected, onToggleGame }) {
   const featured = useMemo(() => {
-    const releases = games.filter(game => game.is_new && game.image_url);
-    const withArtwork = games.filter(game => game.image_url);
-    return (releases.length ? releases : withArtwork).slice(0, 12);
+    const shuffled = [...games];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+    }
+    return shuffled;
   }, [games]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (featured.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setActiveIndex(index => (index + 1) % featured.length), 6500);
+    const timer = window.setInterval(() => setActiveIndex(index => (index + 1) % featured.length), 7800);
     return () => window.clearInterval(timer);
   }, [featured.length, paused]);
 
@@ -21,8 +39,16 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
 
   const activeGame = featured[activeIndex] || featured[0];
   const move = direction => setActiveIndex(index => (index + direction + featured.length) % featured.length);
+  const dotCount = Math.min(9, featured.length);
+  const dotStart = Math.max(0, Math.min(activeIndex - Math.floor(dotCount / 2), featured.length - dotCount));
+  const railCount = Math.min(11, featured.length);
+  const railStart = (activeIndex - Math.floor(railCount / 2) + featured.length) % featured.length;
+  const railGames = Array.from({ length: railCount }, (_, offset) => ({
+    game: featured[(railStart + offset) % featured.length],
+    index: (railStart + offset) % featured.length,
+  }));
 
-  return <section className="featured-games" aria-label="Featured games" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
+  return <section className="featured-games" aria-label="Featured games" onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
     <div className="featured-hero" key={activeGame.id}>
       {activeGame.image_url && <img className="featured-hero-image" src={activeGame.image_url} alt="" fetchPriority="high" onError={event => { event.currentTarget.style.display = 'none'; }}/>} 
       <div className="featured-hero-shade"/>
@@ -30,19 +56,23 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         <div className="featured-eyebrow">FEATURED / {activeGame.is_new ? 'NEW RELEASE' : 'PLAYER PICK'}</div>
         <h2>{activeGame.name}</h2>
         <div className="featured-badges"><span>PC</span><span>{activeGame.category || 'Game'}</span><span>{Number(activeGame.size_gb || 0)} GB</span><span>{tierName(activeGame.tier)}</span></div>
-        <p>{activeGame.description || `Add ${activeGame.name} to your custom game drive.`}</p>
+        <p>{descriptionFor(activeGame)}</p>
         <button className={`featured-add ${selected.includes(activeGame.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(activeGame)}>
           {selected.includes(activeGame.id) ? <Check size={16}/> : <Plus size={16}/>} {selected.includes(activeGame.id) ? 'ADDED TO BUILD' : 'ADD TO BUILD'}
         </button>
       </div>
       <div className="featured-controls">
-        <div className="featured-dots" aria-label="Choose featured game">{featured.map((game, index) => <button key={game.id} className={index === activeIndex ? 'active' : ''} aria-label={`Show ${game.name}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => setActiveIndex(index)}/>)}</div>
+        <div className="featured-dots" aria-label={`Featured game ${activeIndex + 1} of ${featured.length}`}>{Array.from({ length: dotCount }, (_, offset) => {
+          const index = dotStart + offset;
+          const game = featured[index];
+          return <button key={game.id} className={index === activeIndex ? 'active' : ''} aria-label={`Show ${game.name}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => setActiveIndex(index)}/>;
+        })}</div>
         <button className="featured-arrow" onClick={() => move(-1)} aria-label="Previous featured game"><ChevronLeft size={18}/></button>
         <button className="featured-arrow" onClick={() => move(1)} aria-label="Next featured game"><ChevronRight size={18}/></button>
       </div>
     </div>
-    <div className="featured-rail-head"><b>🔥 NEW RELEASES</b><span>Tap a card to feature it · Add directly to your build</span></div>
-    <div className="featured-rail" aria-label="New release games">{featured.map((game, index) => <article className={`featured-tile ${index === activeIndex ? 'active' : ''}`} key={game.id}>
+    <div className="featured-rail-head"><b>🎮 RANDOM PICKS</b><span>Tap a card to feature it · Add directly to your build</span></div>
+    <div className="featured-rail" aria-label="Random games">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === activeIndex ? 'active' : ''}`} key={game.id}>
       <button className="featured-tile-pick" onClick={() => setActiveIndex(index)} aria-label={`Feature ${game.name}`}>
         {game.image_url && <img src={game.image_url} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
       </button>
