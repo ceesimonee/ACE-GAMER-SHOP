@@ -56,6 +56,16 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
     <p className="modal-sub">Your chosen drive: <b>{drive?.label}</b> · {selected.length} games · {money(total)}</p>
     <input type="hidden" name="shipping" value={shippingOption}/>
     <input type="hidden" name="payment" value={paymentMethod}/>
+    <div className="checkout-grid">
+      <Field name="name" label="PANGALAN / NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="phone" label="CONTACT NUMBER" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
+      <Field name="address" label="COMPLETE ADDRESS" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
+      <Field name="barangay" label="BARANGAY" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
+      <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
+      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (OPTIONAL)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
+    </div>
+
+
     <section className="checkout-choice-section" aria-labelledby="shipping-title">
       <div className="checkout-section-label" id="shipping-title">SHIPPING OPTION</div>
       <div className="checkout-choice-list" role="radiogroup" aria-label="Shipping option">
@@ -85,15 +95,6 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
         </div>
       </div>
     </section>
-    <div className="checkout-grid">
-      <Field name="name" label="PANGALAN / NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
-      <Field name="phone" label="CONTACT NUMBER" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
-      <Field name="address" label="COMPLETE ADDRESS" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
-      <Field name="barangay" label="BARANGAY" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
-      <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
-      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (OPTIONAL)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
-    </div>
-
 
 
     {!selected.length && <p className="form-error">Choose at least one game before requesting this drive.</p>}
