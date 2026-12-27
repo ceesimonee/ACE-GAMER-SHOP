@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Eye, X } from 'lucide-react';
+import { Download, Eye, Trash2, X } from 'lucide-react';
 import { money } from '../lib/catalog.js';
 
 const statuses = [
@@ -37,7 +37,7 @@ function OrderDetails({ order, onClose }) {
   </div>;
 }
 
-export default function AdminOrders({ orders, onStatus, onMonthChange, loading, error, onDownloadPdf }) {
+export default function AdminOrders({ orders, onStatus, onDeleteOrder, onMonthChange, loading, error, onDownloadPdf }) {
   const [month, setMonth] = useState(currentManilaMonth);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -61,7 +61,7 @@ export default function AdminOrders({ orders, onStatus, onMonthChange, loading, 
           <div className="order-card-facts"><span><b>Contact</b>{order.contact_number || '—'}</span><span><b>Drive</b>{order.drive_label || '—'}</span><span><b>Games</b>{games.length} · {games.reduce((sum, item) => sum + Number(item.size_gb || 0), 0).toFixed(1)} GB</span><span><b>Delivery</b>{order.barangay || order.address || '—'}</span><span><b>Payment</b>{order.payment_method || '—'}</span><span><b>Total</b>{money(order.total)}</span></div>
           <p className="order-card-date">{dateLabel(order.created_at)} · {addons.length} add-on line{addons.length === 1 ? '' : 's'}</p>
         </div>
-        <div className="order-card-actions"><label className="field">UPDATE STATUS<select value={order.status || 'pending'} onChange={event => onStatus(order, event.target.value, month)}>{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><button className="outline" onClick={() => setOpenedOrder(order)}><Eye size={15}/> View details</button></div>
+        <div className="order-card-actions"><label className="field">UPDATE STATUS<select value={order.status || 'pending'} onChange={event => onStatus(order, event.target.value, month)}>{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><button className="outline" onClick={() => setOpenedOrder(order)}><Eye size={15}/> View details</button><button className="outline danger" onClick={() => onDeleteOrder(order, month)} aria-label={`Delete order ${order.code}`} title="Delete order"><Trash2 size={15}/> Delete</button></div>
       </article>;
     })}{!error && !filtered.length && <div className="empty">{orders.length ? 'No orders match these filters.' : 'No orders have been received yet.'}</div>}</div>
     <p className="orders-count">{error ? 'Monthly order data is unavailable.' : loading ? 'Loading orders for this month…' : month ? `Showing ${filtered.length} of ${orders.length} orders for ${month}.` : `Showing ${filtered.length} of the latest ${orders.length} orders.`}</p>
