@@ -3,6 +3,33 @@ import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { tierName } from '../lib/catalog.js';
 import './FeaturedGames.css';
 
+// Curated customer-favorite titles shown in the portrait carousel.
+// Aliases map the requested display names to the exact catalog records.
+const TOP_PICK_DEFINITIONS = [
+  { title: 'RESIDENT EVIL REQUIEM', size: '76.1 GB', aliases: ['RESIDENT EVIL REQUIEM'] },
+  { title: 'GTAV', size: '122 GB', aliases: ['GTA 5 LEGACY', 'GTAV', 'GRAND THEFT AUTO V'] },
+  { title: 'BLACK MYTH WUKONG', size: '140 GB', aliases: ['BLACK MYTH WUKONG'] },
+  { title: 'GOD OF WAR 2018', size: '64.5 GB', aliases: ['GOD OF WAR 2018'] },
+  { title: 'RED DEAD REDEMPTION 2', size: '117 GB', aliases: ['RED DEAD REDEMPTION 2'] },
+  { title: 'BATTLEFIELD 6', size: '102 GB', aliases: ['BATTLEFIELD 6'] },
+  { title: 'CALL OF DUTY MODERN WARFARE 2019', size: '217 GB', aliases: ['COD MODERN WARFARE 2019', 'CALL OF DUTY MODERN WARFARE 2019'] },
+  { title: 'CYBERFUNK 2077', size: '152 GB', aliases: ['CYBERFUNK 2077 ULTIMATE EDITION', 'CYBERFUNK 2077'] },
+  { title: 'ELDEN RING', size: '50.6 GB', aliases: ['ELDEN RING'] },
+  { title: 'GHOST OF TSUSHIMA', size: '65.1 GB', aliases: ['GHOST OF TSUSHIMA DIRECTORS CUT', 'GHOST OF TSUSHIMA'] },
+];
+
+function normalizeTitle(value) {
+  return String(value || '').toLocaleUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function resolveTopPicks(games) {
+  return TOP_PICK_DEFINITIONS.map((definition, rank) => {
+    const aliases = definition.aliases.map(normalizeTitle);
+    const game = games.find(item => aliases.includes(normalizeTitle(item.name)));
+    return game ? { game, rank: rank + 1, title: definition.title, size: definition.size } : null;
+  }).filter(Boolean);
+}
+
 function descriptionFor(game) {
   if (game.description?.trim()) return game.description.trim();
   const category = String(game.category || '').toLocaleLowerCase();
@@ -30,7 +57,7 @@ function shuffledGames(games) {
 function nextIndexWithDifferentGame(games, start, forbiddenId) {
   if (!games.length) return 0;
   let index = start % games.length;
-  for (let attempts = 0; attempts < games.length && games[index]?.id === forbiddenId; attempts += 1) {
+  for (let attempts = 0; attempts < games.length && games[index]?.game?.id === forbiddenId; attempts += 1) {
     index = (index + 1) % games.length;
   }
   return index;
@@ -38,7 +65,7 @@ function nextIndexWithDifferentGame(games, start, forbiddenId) {
 
 export default function FeaturedGames({ games, selected, onToggleGame }) {
   const featured = useMemo(() => shuffledGames(games), [games]);
-  const railSequence = useMemo(() => shuffledGames(games), [games]);
+  const railSequence = useMemo(() => resolveTopPicks(games), [games]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [railIndex, setRailIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -54,6 +81,10 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   }, [featured.length, paused]);
 
   useEffect(() => {
+    if (railSequence.length) setRailIndex(index => index % railSequence.length);
+  }, [railSequence.length]);
+
+  useEffect(() => {
     if (railSequence.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const timer = window.setInterval(() => setRailIndex(index => {
       return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
@@ -62,7 +93,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   }, [railSequence.length, paused]);
 
   useEffect(() => {
-    if (railSequence.length > 1 && railSequence[railIndex]?.id === heroGameId) {
+    if (railSequence.length > 1 && railSequence[railIndex]?.game?.id === heroGameId) {
       setRailIndex(index => nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameId));
     }
   }, [heroGameId, railIndex, railSequence]);
@@ -81,7 +112,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   if (!featured.length) return null;
 
   const activeGame = featured[heroIndex] || featured[0];
-  const displayRailIndex = railSequence.length > 1 && railSequence[railIndex]?.id === activeGame.id
+  const displayRailIndex = railSequence.length > 1 && railSequence[railIndex]?.game?.id === activeGame.id
     ? nextIndexWithDifferentGame(railSequence, (railIndex + 1) % railSequence.length, activeGame.id)
     : railIndex;
   const move = direction => setHeroIndex(index => (index + direction + featured.length) % featured.length);
@@ -90,10 +121,10 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const safeRailIndex = (index, forbiddenId) => nextIndexWithDifferentGame(railSequence, index, forbiddenId);
   const dotCount = Math.min(9, featured.length);
   const dotStart = Math.max(0, Math.min(heroIndex - Math.floor(dotCount / 2), featured.length - dotCount));
-  const railCount = Math.min(11, featured.length);
+  const railCount = Math.min(10, railSequence.length);
   const railStart = (displayRailIndex - Math.floor(railCount / 2) + railSequence.length) % railSequence.length;
   const railGames = Array.from({ length: railCount }, (_, offset) => ({
-    game: railSequence[(railStart + offset) % railSequence.length],
+    pick: railSequence[(railStart + offset) % railSequence.length],
     index: (railStart + offset) % railSequence.length,
   }));
 
@@ -120,14 +151,14 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         <button className="featured-arrow" onClick={() => move(1)} aria-label="Next featured game"><ChevronRight size={18}/></button>
       </div>
     </div>
-    <div className="featured-rail-head"><b>🎮 RANDOM PICKS</b><span>Tap a card to feature it · Add directly to your build</span></div>
-    <div className="featured-rail" ref={railRef} aria-label="Independent random game carousel">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
-      <button className="featured-tile-pick" onClick={() => moveRailTo(safeRailIndex(index, activeGame.id))} aria-label={`Feature ${game.name} in the lower carousel`}>
-        {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
+    <div className="featured-rail-head"><b>TOP 10 MOST PICKED</b></div>
+    <div className="featured-rail" ref={railRef} aria-label="Top 10 most picked games carousel">{railGames.map(({ pick, index }) => { const game = pick.game; return <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
+      <button className="featured-tile-pick" onClick={() => moveRailTo(safeRailIndex(index, activeGame.id))} aria-label={`Feature ${pick.title} in the top ten carousel`}><span className="featured-rank">#{pick.rank}</span>
+        {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{pick.title}</b><small>{pick.size} · {tierName(game.tier)}</small></span>
       </button>
       <button className={`featured-tile-add ${selected.includes(game.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(game)} aria-label={`${selected.includes(game.id) ? 'Remove' : 'Add'} ${game.name} ${selected.includes(game.id) ? 'from' : 'to'} build`}>
         {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
       </button>
-    </article>)}</div>
+    </article>; })}</div>
   </section>;
 }
