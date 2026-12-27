@@ -235,6 +235,130 @@ app.get('/api/admin/covers/search', db, requireAdmin, async (req,res) => {
     res.status(503).json({error:'Could not reach SteamGridDB. Try again shortly.'});
   }
 });
+
+function normalizeCoverTitle(value) {
+  return String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+}
+
+// A small, conservative alias list for names commonly abbreviated in this catalog.
+// Alias matches are always marked for human review; they are never auto-selected.
+const coverTitleAliases = {
+  gta5legacy: 'Grand Theft Auto V',
+  gta4: 'Grand Theft Auto IV',
+  gta6: 'Grand Theft Auto VI',
+  acshadows: "Assassin's Creed Shadows",
+};
+
+app.post('/api/admin/covers/bulk-suggest', db, requireAdmin, async (req,res) => {
+  const offset = Math.max(0, Math.floor(Number(req.body?.offset) || 0));
+  const limit = Math.min(15, Math.max(1, Math.floor(Number(req.body?.limit) || 10)));
+  const apiKey = process.env.STEAMGRIDDB_API_KEY;
+  if (!apiKey) return res.status(503).json({error:'Cover search is not configured. Add STEAMGRIDDB_API_KEY to the server environment and redeploy.'});
+  const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
+  try {
+    const {data:allGames,error} = await supabase.from('games').select('id,name,image_url').order('name',{ascending:true});
+    if (error) return fail(res,error,500);
+    const needsCover = (allGames || []).filter(game => {
+      const url = String(game.image_url || '').toLowerCase();
+      return !url || url.includes('img.youtube.com') || url.includes('ytimg.com');
+    });
+    const batch = needsCover.slice(offset, offset + limit);
+    let cursor = 0;
+    const worker = async () => {
+      const results = [];
+      while (cursor < batch.length) {
+        const game = batch[cursor++];
+        const originalKey = normalizeCoverTitle(game.name);
+        const aliasQuery = coverTitleAliases[originalKey];
+        const searchTerm = aliasQuery || game.name;
+        const searchResponse = await fetch(`https://www.steamgriddb.com/api/v2/search/autocomplete/${encodeURIComponent(searchTerm)}`, {headers, signal:AbortSignal.timeout(15000)});
+        if (!searchResponse.ok) {
+          const error = new Error(searchResponse.status === 429 ? 'SteamGridDB rate limit reached. Resume the scan shortly.' : `SteamGridDB search failed (${searchResponse.status}).`);
+          error.status = searchResponse.status === 429 ? 429 : 503;
+          throw error;
+        }
+        const searchMatches = (await searchResponse.json()).data || [];
+        const exactMatches = searchMatches.filter(match => normalizeCoverTitle(match.name) === normalizeCoverTitle(searchTerm));
+        if (exactMatches.length !== 1) {
+          results.push({ id:game.id, name:game.name, status: exactMatches.length > 1 ? 'ambiguous' : (aliasQuery ? 'alias-not-found' : 'unmatched'), candidates: searchMatches.slice(0,3).map(match => match.name) });
+          continue;
+        }
+        const match = exactMatches[0];
+        const gridResponse = await fetch(`https://www.steamgriddb.com/api/v2/grids/game/${encodeURIComponent(match.id)}?dimensions=600x900&types=static&nsfw=false&humor=false`, {headers, signal:AbortSignal.timeout(15000)});
+        if (!gridResponse.ok) {
+          results.push({id:game.id,name:game.name,status:'no-cover',matchedName:match.name});
+          continue;
+        }
+        const grids = ((await gridResponse.json()).data || []).filter(grid => grid.url && (!grid.width || !grid.height || grid.height > grid.width));
+        grids.sort((a,b) => Number(b.score || b.likes || 0) - Number(a.score || a.likes || 0));
+        const best = grids[0];
+        if (!best) {
+          results.push({id:game.id,name:game.name,status:'no-cover',matchedName:match.name});
+          continue;
+        }
+        results.push({
+          id:game.id,
+          name:game.name,
+          status:aliasQuery ? 'alias-review' : 'exact',
+          matchedName:match.name,
+          url:best.url,
+          width:best.width || 600,
+          height:best.height || 900,
+        });
+      }
+      return results;
+    };
+    const workerCount = Math.min(3,batch.length);
+    const chunks = await Promise.all(Array.from({length:workerCount},worker));
+    const items = chunks.flat();
+    res.set('Cache-Control','no-store');
+    res.json({items, total:needsCover.length, offset, nextOffset:offset+batch.length, hasMore:offset+batch.length<needsCover.length});
+  } catch (error) {
+    console.error('SteamGridDB bulk cover scan failed:',error.message);
+    res.status(error.status || 503).json({error:error.message || 'Could not complete the cover scan. Try again.'});
+  }
+});
+
+app.post('/api/admin/covers/apply', db, requireAdmin, async (req,res) => {
+  const covers = req.body?.covers;
+  if (!Array.isArray(covers) || covers.length < 1 || covers.length > 100) return res.status(400).json({error:'Select between 1 and 100 cover suggestions per save.'});
+  const validated = [];
+  for (const cover of covers) {
+    const id = String(cover?.id || '').trim();
+    let url;
+    try { url = new URL(String(cover?.url || '')); } catch { return res.status(400).json({error:'A selected cover has an invalid URL.'}); }
+    if (!id || url.protocol !== 'https:' || !(url.hostname === 'steamgriddb.com' || url.hostname.endsWith('.steamgriddb.com'))) {
+      return res.status(400).json({error:'Only HTTPS SteamGridDB artwork URLs can be saved by the bulk tool.'});
+    }
+    validated.push({id,url:url.toString()});
+  }
+  const outcomes = [];
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < validated.length) {
+      const item = validated[cursor++];
+      const {data:current,error:readError} = await supabase.from('games').select('id,image_url').eq('id',item.id).maybeSingle();
+      if (readError || !current) {
+        outcomes.push({id:item.id,ok:false,error:readError?.message || 'Game record not found.'});
+        continue;
+      }
+      const existingUrl = String(current.image_url || '').toLowerCase();
+      if (existingUrl && !existingUrl.includes('img.youtube.com') && !existingUrl.includes('ytimg.com')) {
+        outcomes.push({id:item.id,ok:false,skipped:true,error:'Existing cover was changed after the scan.'});
+        continue;
+      }
+      const {error} = await supabase.from('games').update({image_url:item.url}).eq('id',item.id);
+      outcomes.push({id:item.id,ok:!error,error:error?.message});
+    }
+  };
+  try {
+    await Promise.all(Array.from({length:Math.min(6,validated.length)},worker));
+    const updated = outcomes.filter(item=>item.ok).length;
+    const skipped = outcomes.filter(item=>item.skipped).length;
+    res.json({updated,failed:outcomes.filter(item=>!item.ok && !item.skipped).length,skipped,errors:outcomes.filter(item=>!item.ok && !item.skipped).slice(0,5)});
+  } catch (error) { fail(res,error,500); }
+});
+
 app.patch('/api/admin/:resource/:id', db, requireAdmin, async (req,res) => {
   const table=tableMap[req.params.resource]; if(!table) return res.sendStatus(404);
   const {id,...patch}=req.body||{}; const {data,error}=await supabase.from(table).update(patch).eq('id',req.params.id).select('*').single();

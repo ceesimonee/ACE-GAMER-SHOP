@@ -46,3 +46,15 @@ Confirm `/api/health` reports `configured: true`, the catalog and drive prices l
 - Check that `CLIENT_ORIGIN` and Supabase Auth's Site URL / redirect URLs match the production domain.
 - Review cover search matches before saving each game's artwork; similarly named editions can have different covers. Check SteamGridDB's current terms and image rights for commercial use before publishing artwork.
 
+
+## Bulk game cover workflow
+
+After the backend is deployed with `STEAMGRIDDB_API_KEY`:
+
+1. Sign in to Admin and open the **Games** tab.
+2. Choose **Bulk cover finder**, then **Scan catalog**. It processes the games that still use YouTube thumbnails in resumable batches.
+3. Exact title matches are preselected. Alias matches (for example, catalog shorthand such as `GTA 5 LEGACY`) are shown separately and are **not** preselected; inspect the game edition before selecting one.
+4. Choose **Save selected** to write approved image URLs to Supabase. The bulk endpoint accepts only HTTPS SteamGridDB image hosts and does not replace existing non-YouTube artwork.
+5. Choose **Export JSON** in Admin if you also need a downloaded catalog JSON with the saved Supabase image URLs. The source file in `public/catalog/games.json` is not modified by a production Admin save.
+
+The scan uses portrait artwork filtered to 600×900 static grids. No automatic matching can guarantee every edition is correct; unmatched titles remain unchanged and can still be searched one at a time in the game editor. Confirm image-use rights before publishing artwork on a commercial storefront.

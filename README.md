@@ -6,7 +6,7 @@ A customer storefront and admin console built with **Supabase, Express, React, a
 
 - Drive selection, game search/filter/sort, capacity-aware selection, HV acknowledgement, add-ons, checkout, order code restore, and Messenger handoff.
 - Admin sign-in through Supabase Auth plus a server-side email allowlist. Admin tools manage games, drives, add-ons, shipping, and order statuses. Orders can be filtered by month and exported to a monthly PDF with drive/add-on counts and order values. Catalog files use JSON import/export.
-- The game catalog is stored separately in `public/catalog/games.json` so titles, sizes, tiers, categories, new-release flags, and image links can be edited without changing React components. Sign in to Admin → Games → **Import project list** to sync edits into Supabase.
+- The game catalog is stored separately in `public/catalog/games.json` so titles, sizes, tiers, categories, new-release flags, and image links can be edited without changing React components. Sign in to Admin → Games → **Import project list** to sync edits into Supabase. The game editor includes individual SteamGridDB cover search plus a bulk cover finder for the YouTube-thumbnail entries.
 - Supabase schema with public read policies and private write access through the Express server.
 - Optional Telegram order alert.
 
@@ -54,12 +54,14 @@ The app does not reserve add-on inventory or book couriers. Staff must confirm a
 - `POST /api/orders/restore` — restore a build by order code
 - `GET|POST|PATCH|DELETE /api/admin/...` — allowlisted admin catalog/configuration operations
 - `PATCH /api/admin/orders/:id/status` — allowlisted order status updates
+- `POST /api/admin/covers/bulk-suggest` — scan a small batch of games for exact portrait-cover matches
+- `POST /api/admin/covers/apply` — save admin-approved SteamGridDB cover URLs
 
-The included drive prices are copied from the public reference as starter values; verify them before accepting real orders. Add-on prices and shipping methods should also be verified in Admin. The starter does not charge customers, reserve inventory, or book couriers. The shop logo is the image supplied for this project. Game covers use linked video thumbnails from the provided game list; replace them with shop-authorized images when available.
+The included drive prices are copied from the public reference as starter values; verify them before accepting real orders. Add-on prices and shipping methods should also be verified in Admin. The starter does not charge customers, reserve inventory, or book couriers. The shop logo is the image supplied for this project. The bundled catalog starts with linked video thumbnails. Use Admin → Games → **Bulk cover finder** to preview SteamGridDB portrait-cover matches and save approved URLs to Supabase.
 
 ## Editing the games catalog
 
 Edit `public/catalog/games.json`. Each item has `name`, `size_gb`, `category`, `tier`, `is_new`, `is_hv`, and `image_url`. Tiers in this file use `low`, `mid`, or `high`. The importer maps those to the database's existing tier values. Game pictures currently use thumbnails from the gameplay videos linked on the Ace Gamer Shop page. Replace an `image_url` with a shop-owned/authorized cover image URL whenever you prefer.
 
-The file contains 700 unique catalog entries parsed from the supplied PC games page, including its low/mid/high ratings, sizes, and new-release section. Some genre categories are initial name-based groupings; adjust them in this file as needed. Re-importing the list updates matching game names and adds new ones; it does not remove games that you deleted from the JSON. Delete old rows from Admin → Games when you want them removed from the live Supabase catalog.
+The file contains 731 unique catalog entries parsed from the supplied PC games page, including its low/mid/high ratings, sizes, and new-release section. Some genre categories are initial name-based groupings; adjust them in this file as needed. Re-importing the list updates matching game names and adds new ones; it does not remove games that you deleted from the JSON. Delete old rows from Admin → Games when you want them removed from the live Supabase catalog.
 

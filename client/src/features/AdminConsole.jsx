@@ -1,4 +1,4 @@
-import { Download, LogOut, PackagePlus, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { CheckCircle2, Download, Image as ImageIcon, LogOut, PackagePlus, Pencil, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Field from '../components/Field.jsx';
 import { categories, money } from '../lib/catalog.js';
@@ -7,7 +7,7 @@ import './CoverSearch.css';
 
 const tabs = [['games', '🎮 Games'], ['drives', '💾 Drives'], ['addons', '🛒 Add-ons'], ['shipping', '🚚 Shipping'], ['orders', '📦 Orders']];
 
-export default function AdminConsole({ tab, rows, editRow, setEditRow, onSearchCovers, onTab, onSave, onDelete, onImport, onExport, onSignOut, onStatus, onOrdersMonth, ordersLoading, ordersError, onDownloadOrders }) {
+export default function AdminConsole({ tab, rows, editRow, setEditRow, onSearchCovers, onBulkSearchCovers, onBulkApplyCovers, onTab, onSave, onDelete, onImport, onExport, onSignOut, onStatus, onOrdersMonth, ordersLoading, ordersError, onDownloadOrders }) {
   const [gameSearch, setGameSearch] = useState('');
   const [appliedGameSearch, setAppliedGameSearch] = useState('');
   const [coverQuery, setCoverQuery] = useState('');
@@ -15,6 +15,13 @@ export default function AdminConsole({ tab, rows, editRow, setEditRow, onSearchC
   const [coverResults, setCoverResults] = useState([]);
   const [coverLoading, setCoverLoading] = useState(false);
   const [coverError, setCoverError] = useState('');
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState({ done: 0, total: 0 });
+  const [bulkResults, setBulkResults] = useState([]);
+  const [bulkSelected, setBulkSelected] = useState([]);
+  const [bulkError, setBulkError] = useState('');
   useEffect(() => {
     setCoverUrl(editRow?.image_url || '');
     setCoverQuery(editRow?.name || '');
@@ -26,14 +33,72 @@ export default function AdminConsole({ tab, rows, editRow, setEditRow, onSearchC
     ? rows.filter(row => [row.name, row.category, row.tier, ...(row.tags || [])].filter(Boolean).join(' ').toLocaleLowerCase().includes(normalizedGameSearch))
     : rows;
 
+  async function runBulkCoverScan() {
+    setBulkBusy(true);
+    setBulkError('');
+    const startOffset = bulkProgress.done;
+    try {
+      await onBulkSearchCovers({
+        offset: startOffset,
+        onProgress: progress => {
+          setBulkProgress({ done: progress.done, total: progress.total });
+          setBulkResults(existing => {
+            const merged = new Map(existing.map(item => [item.id, item]));
+            for (const item of progress.items || []) merged.set(item.id, item);
+            return [...merged.values()];
+          });
+          setBulkSelected(existing => {
+            const selected = new Set(existing);
+            for (const item of progress.items || []) if (item.status === 'exact' && item.url) selected.add(item.id);
+            return [...selected];
+          });
+        },
+      });
+    } catch (error) {
+      setBulkError(error.message || 'The cover scan stopped. You can resume from the saved progress.');
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function saveBulkCoverSelection() {
+    const selected = bulkResults.filter(item => bulkSelected.includes(item.id) && item.url && !item.saved);
+    if (!selected.length) return;
+    if (!window.confirm(`Save ${selected.length} selected game covers to Supabase? Alias matches are included only because you selected them.`)) return;
+    setBulkSaving(true);
+    setBulkError('');
+    try {
+      const result = await onBulkApplyCovers(selected.map(({ id, url }) => ({ id, url })));
+      setBulkResults(existing => existing.map(item => selected.some(saved => saved.id === item.id) ? { ...item, saved: true } : item));
+      setBulkSelected([]);
+      if (result.failed) setBulkError(`${result.failed} cover(s) could not be saved. Check the server logs and retry those games individually.`);
+    } catch (error) {
+      setBulkError(error.message || 'Could not save the selected covers.');
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
+  const bulkExactCount = bulkResults.filter(item => item.status === 'exact' && item.url).length;
+  const bulkAliasCount = bulkResults.filter(item => item.status === 'alias-review' && item.url).length;
+  const bulkUnmatchedCount = bulkResults.filter(item => ['unmatched', 'ambiguous', 'no-cover', 'alias-not-found'].includes(item.status)).length;
+
   return <main className="admin-page">
     <div className="page-head"><div><div className="eyebrow">SHOP OPERATIONS / AUTHORIZED</div><h1>Admin console</h1></div><button className="outline" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
     <div className="admin-tabs">{tabs.map(([key, label]) => <button className={tab === key ? 'active' : ''} key={key} onClick={() => onTab(key)}>{label}</button>)}</div>
     <section className="admin-card"><div className="admin-list-head"><div><h2>{tab[0].toUpperCase() + tab.slice(1)}</h2><p>{tab === 'orders' ? 'Review customer requests and update their progress.' : 'Changes are saved to Supabase immediately.'}</p></div>
-      <div className="admin-actions">{tab === 'games' && <><button className="outline" onClick={onImport}><PackagePlus size={15}/> Import project list</button><label className="outline file-btn"><Upload size={15}/> Import JSON<input type="file" accept=".json,application/json" onChange={onImport}/></label><button className="outline" onClick={onExport}><Download size={15}/> Export JSON</button></>}
+      <div className="admin-actions">{tab === 'games' && <><button className="outline" onClick={onImport}><PackagePlus size={15}/> Import project list</button><label className="outline file-btn"><Upload size={15}/> Import JSON<input type="file" accept=".json,application/json" onChange={onImport}/></label><button className="outline" onClick={onExport}><Download size={15}/> Export JSON</button><button className="outline" onClick={() => setBulkOpen(open => !open)} aria-expanded={bulkOpen}><ImageIcon size={15}/> Bulk cover finder</button></>}
         {tab !== 'orders' && <button className="primary small" onClick={() => setEditRow({})}><Plus size={16}/> Add</button>}</div></div>
       {tab === 'orders' ? <AdminOrders orders={rows} onStatus={onStatus} onMonthChange={onOrdersMonth} loading={ordersLoading} error={ordersError} onDownloadPdf={onDownloadOrders}/> : <>
         {tab === 'games' && <form className="admin-game-search-row" role="search" onSubmit={event => { event.preventDefault(); setAppliedGameSearch(gameSearch); }}><label className="admin-game-search"><Search size={17} aria-hidden="true"/><input type="search" value={gameSearch} onChange={event => setGameSearch(event.target.value)} placeholder="Search games by title, category, tier, or tag" aria-label="Search games by title, category, tier, or tag"/></label><button className="outline admin-game-search-button" type="submit"><Search size={15}/> Search</button>{normalizedGameSearch && <button className="outline admin-game-clear" type="button" onClick={() => { setGameSearch(''); setAppliedGameSearch(''); }}>Clear</button>}<span className="admin-game-count" aria-live="polite">{normalizedGameSearch ? `${visibleRows.length} of ${rows.length} games` : `${rows.length} games`}</span></form>}
+        {tab === 'games' && bulkOpen && <section className="bulk-cover-panel" aria-label="Bulk game cover finder">
+          <div className="bulk-cover-head"><div><b>SteamGridDB · Bulk cover finder</b><p>Scan games that still use YouTube thumbnails. Exact title matches are preselected; abbreviated/alias matches need your review.</p></div><div className="bulk-cover-actions"><button className="outline" type="button" onClick={() => { setBulkResults([]); setBulkSelected([]); setBulkProgress({ done: 0, total: 0 }); setBulkError(''); }} disabled={bulkBusy || bulkSaving}>Reset</button><button className="primary small" type="button" onClick={runBulkCoverScan} disabled={bulkBusy || bulkSaving || (bulkProgress.total > 0 && bulkProgress.done >= bulkProgress.total)}>{bulkBusy ? 'Scanning…' : bulkProgress.done ? 'Resume scan' : 'Scan catalog'}</button></div></div>
+          {bulkProgress.total > 0 && <div className="bulk-cover-progress"><progress max={bulkProgress.total} value={bulkProgress.done}/><span>{bulkProgress.done} / {bulkProgress.total} checked · {bulkExactCount} exact · {bulkAliasCount} alias review</span></div>}
+          {bulkError && <p className="cover-search-message" role="alert">{bulkError}</p>}
+          {bulkResults.some(item => item.url) && <><div className="bulk-cover-summary"><span>{bulkExactCount} exact matches · {bulkAliasCount} alias matches to review · {bulkUnmatchedCount} unmatched</span><button className="primary small" type="button" onClick={saveBulkCoverSelection} disabled={bulkBusy || bulkSaving || !bulkSelected.length}>{bulkSaving ? 'Saving…' : `Save ${bulkSelected.length} selected`}</button></div><div className="bulk-cover-results">{bulkResults.filter(item => item.url).map(item => <label className={`bulk-cover-item ${item.saved ? 'saved' : ''}`} key={item.id}><input type="checkbox" checked={bulkSelected.includes(item.id)} disabled={item.saved || bulkSaving || bulkBusy} onChange={event => setBulkSelected(existing => event.target.checked ? [...existing, item.id] : existing.filter(id => id !== item.id))}/><img src={item.url} alt={`${item.name} cover suggestion`} loading="lazy"/><span className="bulk-cover-name"><b>{item.name}</b><small>{item.matchedName}</small><em>{item.status === 'exact' ? 'Exact title match' : item.status === 'alias-review' ? 'Review alias / edition' : 'Suggested match'}</em></span>{item.saved && <CheckCircle2 size={16}/>}</label>)}</div></>}
+          {bulkProgress.total > 0 && bulkProgress.done >= bulkProgress.total && <p className="cover-search-note">Scan complete. Titles without an exact match are left unchanged; use the individual “Find covers” tool to search those editions manually.</p>}
+          {!bulkResults.length && !bulkBusy && <p className="cover-search-note">The scan checks your Supabase games table. It does not replace covers until you select and save suggestions.</p>}
+        </section>}
         <div className="admin-table">{visibleRows.map(row => <div className="admin-row" key={row.id}><div><b>{row.name || row.label}</b><small>{tab === 'games' ? `${row.size_gb} GB · ${row.category} · ${row.tier}` : tab === 'drives' ? `${row.usable_gb}GB usable · ${money(row.price)}` : tab === 'addons' ? `${money(row.price)} · Stock ${row.stock ?? '∞'}` : row.enabled ? 'Enabled' : 'Disabled'}</small></div><div className="row-actions"><button className="icon-btn" onClick={() => setEditRow(row)} aria-label={`Edit ${row.name || row.label}`}><Pencil size={16}/></button><button className="icon-btn danger" onClick={() => onDelete(row)} aria-label={`Delete ${row.name || row.label}`}><Trash2 size={16}/></button></div></div>)}{!visibleRows.length && <div className="empty">{normalizedGameSearch ? 'No games match your search.' : 'No records yet.'}</div>}</div>
       </>}
     </section>

@@ -262,6 +262,46 @@ export default function App() {
     return data.results || [];
   }
 
+  async function scanBulkGameCovers({ offset = 0, onProgress } = {}) {
+    let cursor = Math.max(0, Number(offset) || 0);
+    let total = null;
+    const scanned = [];
+    while (total === null || cursor < total) {
+      const batch = await api('/api/admin/covers/bulk-suggest', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ offset: cursor, limit: 10 }),
+      });
+      total = batch.total;
+      scanned.push(...(batch.items || []));
+      cursor = batch.nextOffset;
+      onProgress?.({ done: cursor, total, items: [...scanned], hasMore: batch.hasMore });
+      if (!batch.hasMore) break;
+      if (!batch.items?.length) throw new Error('The cover scan did not advance. Resume it from the current progress.');
+    }
+    return scanned;
+  }
+
+  async function applyBulkGameCovers(covers) {
+    if (!Array.isArray(covers) || !covers.length) return { updated: 0, failed: 0 };
+    let updated = 0;
+    let failed = 0;
+    let skipped = 0;
+    for (let index = 0; index < covers.length; index += 100) {
+      const result = await api('/api/admin/covers/apply', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ covers: covers.slice(index, index + 100) }),
+      });
+      updated += result.updated || 0;
+      failed += result.failed || 0;
+      skipped += result.skipped || 0;
+    }
+    await Promise.all([loadAdmin('games'), reload()]);
+    setNotice(`Saved ${updated} game covers${skipped ? `; skipped ${skipped} that already had a cover` : ''}${failed ? `; ${failed} could not be saved` : ''}.`);
+    return { updated, failed, skipped };
+  }
+
   async function deleteAdmin(row) {
     if (!window.confirm(`Delete ${row.name || row.label}?`)) return;
     try {
@@ -325,7 +365,7 @@ export default function App() {
 
   return <>
     <header className="topbar"><Brand onHome={() => { setAdmin(false); setDrawer(false); }}/><div className="top-actions"><button className="utility" onClick={() => setModal('restore')}><ArrowUpDown size={16}/> ENTER CODE</button><button className="utility" onClick={() => session ? (admin ? setAdmin(false) : (setAdmin(true), loadAdmin('games'))) : setModal('login')}><ShieldCheck size={16}/> ADMIN</button></div></header>
-    {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onSearchCovers={searchGameCovers} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
+    {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onSearchCovers={searchGameCovers} onBulkSearchCovers={scanBulkGameCovers} onBulkApplyCovers={applyBulkGameCovers} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
       store={store} loadError={loadError} reload={reload} query={query} setQuery={setQuery} tier={tier} setTier={setTier} sort={sort} setSort={setSort}
       category={category} setCategory={setCategory} newOnly={newOnly} setNewOnly={setNewOnly} filtered={filtered} page={page} setPage={setPage}
       pageSize={pageSize} totalPages={totalPages} selected={selected} selectedGames={selectedGames} drive={drive} used={used} total={total}

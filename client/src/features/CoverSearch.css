@@ -10,3 +10,24 @@
 .cover-result img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:2px;background:#1a202a}
 .cover-result span{display:block;margin-top:5px;font-size:8px;line-height:1.35;color:#cad3df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){.cover-search-tools{align-items:stretch}.cover-search-tools button{padding:0 8px;font-size:9px}.cover-results{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));max-height:230px}}
+
+.bulk-cover-panel{margin:16px 0 20px;padding:16px;background:linear-gradient(145deg,#121c28,#10151e);border:1px solid #30404e;border-radius:7px}
+.bulk-cover-head,.bulk-cover-summary{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.bulk-cover-head b{font:700 15px var(--font-head);letter-spacing:.35px;color:#eaf5fb}
+.bulk-cover-head p,.bulk-cover-panel .cover-search-note{margin:5px 0 0;color:#98a7b8;font-size:10px;line-height:1.55}
+.bulk-cover-actions{display:flex;gap:7px;flex-shrink:0}
+.bulk-cover-progress{display:grid;gap:6px;margin-top:14px;color:#a8b5c4;font-size:10px}
+.bulk-cover-progress progress{width:100%;height:8px;accent-color:#38bdf8}
+.bulk-cover-summary{margin:14px 0 10px;color:#bac5d2;font-size:10px}
+.bulk-cover-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:390px;overflow:auto;padding:2px 4px 2px 0}
+.bulk-cover-item{display:flex;align-items:center;gap:9px;min-width:0;padding:8px;background:#0c121a;border:1px solid #273341;border-radius:5px;cursor:pointer}
+.bulk-cover-item:hover{border-color:#477286}
+.bulk-cover-item input{flex:0 0 auto;accent-color:#38bdf8}
+.bulk-cover-item img{width:42px;height:63px;object-fit:cover;border-radius:3px;background:#1b2531}
+.bulk-cover-name{display:grid;gap:3px;min-width:0;flex:1}
+.bulk-cover-name b{font-size:10px;line-height:1.35;color:#e8edf4}
+.bulk-cover-name small{font-size:9px;color:#91a0b1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulk-cover-name em{font-size:8px;font-style:normal;color:#69c9e5;font-weight:700;letter-spacing:.3px}
+.bulk-cover-item.saved{border-color:#2b7054;opacity:.7}
+.bulk-cover-item.saved>svg{color:#65d6a2;flex-shrink:0}
+@media(max-width:640px){.bulk-cover-panel{padding:12px}.bulk-cover-head{align-items:stretch;flex-direction:column}.bulk-cover-actions{justify-content:flex-end}.bulk-cover-summary{align-items:stretch;flex-direction:column}.bulk-cover-summary .primary{width:100%}.bulk-cover-results{grid-template-columns:1fr}}
