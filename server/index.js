@@ -82,17 +82,12 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
     }
     if (!Array.isArray(gameIds) || gameIds.length < 1 || gameIds.length > 300 || new Set(gameIds).size !== gameIds.length || !Array.isArray(addons) || addons.some(a => !Number.isInteger(Number(a.quantity)) || Number(a.quantity) < 1 || Number(a.quantity) > 20)) return res.status(400).json({ error:'Choose at least one game and verify your add-on selection.' });
     if (new Set(addons.map(a => a.id)).size !== addons.length) return res.status(400).json({ error:'An add-on was selected more than once.' });
-    const allowedPaymentsByShipping = {
-      'JNT / LBC (Nationwide)': ['GCash'],
-      'Lalamove': ['GCash','COD'],
-      'Pick-up': ['Cash','GCash']
-    };
-    if (!allowedPaymentsByShipping[shippingMethod] || !allowedPaymentsByShipping[shippingMethod].includes(String(paymentMethod).trim())) return res.status(400).json({ error:'The selected payment method is not available for this shipping option.' });
+    if (!['GCash','Maya','Bank Transfer','COD'].includes(String(paymentMethod).trim())) return res.status(400).json({ error:'Choose a supported payment method.' });
     const [drive, games, addonRows, shipping] = await Promise.all([
       supabase.from('drive_tiers').select('*').eq('id',driveTierId).eq('enabled',true).single(),
       gameIds.length ? supabase.from('games').select('*').in('id',gameIds) : Promise.resolve({data:[],error:null}),
       addons.length ? supabase.from('addons').select('*').in('id',addons.map(a => a.id)).eq('enabled',true) : Promise.resolve({data:[],error:null}),
-      supabase.from('shipping_methods').select('id,name').in('name', shippingMethod === 'JNT / LBC (Nationwide)' ? ['J&T Express','JNT','LBC'] : shippingMethod === 'Pick-up' ? ['Store Pickup','Pick-up','Pickup'] : ['Lalamove']).eq('enabled',true).order('name').limit(1).maybeSingle()
+      supabase.from('shipping_methods').select('id,name').eq('name',shippingMethod).eq('enabled',true).single()
     ]);
     if (drive.error || shipping.error || games.error || addonRows.error) return res.status(400).json({error:'One or more selected store items are unavailable. Refresh and try again.'});
     if (Number(drive.data.price) <= 0) return res.status(409).json({error:'This drive has no configured price yet. Contact the shop administrator.'});
@@ -115,7 +110,7 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
       if (!exists) { codeAvailable = true; break; }
     }
     if (!codeAvailable) return res.status(503).json({error:'Could not generate an order code. Please try again.'});
-    const orderData = {code, customer_name:String(customer.name).trim(),contact_number:String(customer.phone).trim(),address:String(customer.address).trim(),barangay:String(customer.barangay).trim(),landmark:String(customer.landmark || '').trim() || null,facebook_profile_url:facebookProfileUrl || null,drive_tier_id:drive.data.id,drive_label:drive.data.label,drive_usable_gb:drive.data.usable_gb,shipping_method:String(shippingMethod).trim(),payment_method:String(paymentMethod).trim(),total};
+    const orderData = {code, customer_name:String(customer.name).trim(),contact_number:String(customer.phone).trim(),address:String(customer.address).trim(),barangay:String(customer.barangay).trim(),landmark:String(customer.landmark || '').trim() || null,facebook_profile_url:facebookProfileUrl || null,drive_tier_id:drive.data.id,drive_label:drive.data.label,drive_usable_gb:drive.data.usable_gb,shipping_method:shipping.data.name,payment_method:String(paymentMethod).trim(),total};
     const {data:order,error:orderError} = await supabase.from('orders').insert(orderData).select('id,code,total,drive_label,created_at').single();
     if (orderError) throw orderError;
     const lineItems = [
@@ -133,7 +128,7 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
       `Drive: ${drive.data.label} · ${drive.data.usable_gb}GB usable`,`Games (${games.data.length}, ${used.toFixed(1)}GB):`,
       ...(games.data.length ? games.data.map(g => `• ${g.name} — ${g.size_gb}GB`) : ['• No games selected']),
       `Add-ons: ${addonLineItems.length ? addonLineItems.map(a => `${a.item_name} x${a.quantity}`).join(', ') : 'None'}`,
-      `Shipping: ${orderData.shipping_method}`,`Payment: ${orderData.payment_method}`,`Total: ₱${total.toLocaleString('en-PH',{minimumFractionDigits:2})}`
+      `Shipping: ${shipping.data.name}`,`Payment: ${orderData.payment_method}`,`Total: ₱${total.toLocaleString('en-PH',{minimumFractionDigits:2})}`
     ].join('\n');
     let telegramSent = false;
     if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
@@ -212,7 +207,7 @@ app.post('/api/admin/:resource', db, requireAdmin, async (req,res) => {
 });
 app.post('/api/admin/games/import', db, requireAdmin, async (req,res) => {
   const records=req.body?.rows; if(!Array.isArray(records) || records.length>1000) return res.status(400).json({error:'Provide up to 1,000 game records.'});
-  const cleaned=records.map(g=>{const rawTier=String(g.tier||'medium').toLowerCase();return {name:String(g.name||'').trim(),size_gb:Number(g.size_gb ?? g.size),category:g.category||'Action / Adventure',tier:({low:'light',mid:'medium',medium:'medium',light:'light',high:'high'})[rawTier],tags:Array.isArray(g.tags)?g.tags:String(g.tags||'').split('|').filter(Boolean),is_new:!!(g.is_new ?? g.new),is_hv:!!g.is_hv,image_url:g.image_url||g.image||null}}).filter(g=>g.name && Number.isFinite(g.size_gb) && g.size_gb>0 && ['light','medium','high'].includes(g.tier));
+  const cleaned=records.map(g=>{const rawTier=String(g.tier||'medium').toLowerCase();return {name:String(g.name||'').trim(),size_gb:Number(g.size_gb ?? g.size),category:g.category||'Action / Adventure',tier:({low:'light',mid:'medium',medium:'medium',light:'light',high:'high'})[rawTier],tags:Array.isArray(g.tags)?g.tags:String(g.tags||'').split('|').filter(Boolean),is_new:!!(g.is_new ?? g.new),is_popular:!!g.is_popular,is_hv:!!g.is_hv,image_url:g.image_url||g.image||null}}).filter(g=>g.name && Number.isFinite(g.size_gb) && g.size_gb>0 && ['light','medium','high'].includes(g.tier));
   if(!cleaned.length) return res.status(400).json({error:'No valid game rows found.'});
   const {data,error}=await supabase.from('games').upsert(cleaned,{onConflict:'name'}).select('id');
   if(error) return fail(res,error); res.json({imported:data.length});

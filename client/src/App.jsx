@@ -23,6 +23,7 @@ export default function App() {
   const [category, setCategory] = useState('All Games');
   const [tier, setTier] = useState('all');
   const [newOnly, setNewOnly] = useState(false);
+  const [popularOnly, setPopularOnly] = useState(false);
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const [hvOK, setHvOK] = useState(false);
@@ -95,6 +96,7 @@ export default function App() {
     const games = store.games.filter(game =>
       (category === 'All Games' || (category === '⚡ HV Games' ? game.is_hv : game.category === category))
       && (!newOnly || game.is_new)
+      && (!popularOnly || game.is_popular)
       && (tier === 'all' || game.tier === tier)
       && (`${game.name} ${(game.tags || []).join(' ')}`.toLocaleLowerCase().includes(needle))
     );
@@ -103,7 +105,7 @@ export default function App() {
       : sort === 'sizeup' ? Number(left.size_gb) - Number(right.size_gb)
       : Number(right.size_gb) - Number(left.size_gb));
     return games;
-  }, [store.games, category, newOnly, tier, query, sort]);
+  }, [store.games, category, newOnly, popularOnly, tier, query, sort]);
   const pageSize = 24;
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const addonsTotal = store.addons.reduce((sum, addon) => sum + Number(addonQty[addon.id] || 0) * Number(addon.price), 0);
@@ -239,6 +241,7 @@ export default function App() {
       row.size_gb = Number(row.size_gb);
       row.tags = String(row.tags || '').split(',').map(item => item.trim()).filter(Boolean);
       row.is_new = form.has('is_new');
+      row.is_popular = form.has('is_popular');
       row.is_hv = form.has('is_hv');
       delete row.enabled;
     }
@@ -382,7 +385,7 @@ export default function App() {
     <header className="topbar"><Brand onHome={() => { setAdmin(false); setDrawer(false); }}/><div className="top-actions"><button className="utility" onClick={() => setModal('restore')}><ArrowUpDown size={16}/> ENTER CODE</button><button className="utility" onClick={() => session ? (admin ? setAdmin(false) : (setAdmin(true), loadAdmin('games'))) : setModal('login')}><ShieldCheck size={16}/> ADMIN</button></div></header>
     {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onSearchCovers={searchGameCovers} onBulkSearchCovers={scanBulkGameCovers} onBulkApplyCovers={applyBulkGameCovers} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onDeleteOrder={deleteOrder} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
       store={store} loadError={loadError} reload={reload} query={query} setQuery={setQuery} tier={tier} setTier={setTier} sort={sort} setSort={setSort}
-      category={category} setCategory={setCategory} newOnly={newOnly} setNewOnly={setNewOnly} filtered={filtered} page={page} setPage={setPage}
+      category={category} setCategory={setCategory} newOnly={newOnly} setNewOnly={setNewOnly} popularOnly={popularOnly} setPopularOnly={setPopularOnly} filtered={filtered} page={page} setPage={setPage}
       pageSize={pageSize} totalPages={totalPages} selected={selected} selectedGames={selectedGames} drive={drive} used={used} total={total}
       onToggleGame={toggleGame} onSelectAll={selectAll} onClear={() => setSelected([])} onRemove={id => setSelected(current => current.filter(item => item !== id))}
       addonQty={addonQty} onAddonQty={updateAddon} onChooseDrive={() => setModal('drive')} onCheckout={() => { setDrawer(false); setModal('checkout'); }}

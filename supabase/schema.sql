@@ -8,6 +8,7 @@ create table if not exists public.games (
   tier text not null default 'medium' check (tier in ('light','medium','high')),
   tags text[] not null default '{}',
   is_new boolean not null default false,
+  is_popular boolean not null default false,
   is_hv boolean not null default false,
   image_url text,
   created_at timestamptz not null default now(),
