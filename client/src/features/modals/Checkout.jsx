@@ -57,12 +57,12 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
     <input type="hidden" name="shipping" value={shippingOption}/>
     <input type="hidden" name="payment" value={paymentMethod}/>
     <div className="checkout-grid">
-      <Field name="name" label="FACEBOOK NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
-      <Field name="phone" label="CONTACT NUMBER (REQUIRED)" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
-      <Field name="address" label="COMPLETE ADDRESS (REQUIRED)" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
+      <Field name="name" label="PANGALAN / NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="phone" label="CONTACT NUMBER" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
+      <Field name="address" label="COMPLETE ADDRESS" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
       <Field name="barangay" label="BARANGAY" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
       <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
-      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (REQUIRED)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
+      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (OPTIONAL)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
     </div>
 
 
