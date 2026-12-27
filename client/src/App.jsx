@@ -312,14 +312,18 @@ export default function App() {
   }
 
   async function deleteOrder(row, month) {
-    if (!window.confirm(`Permanently delete order ${row.code} for ${row.customer_name || 'this customer'}? This cannot be undone.`)) return;
+    const label = row.code || row.id;
+    if (!window.confirm(`Permanently delete order ${label} for ${row.customer_name || 'this customer'}? This cannot be undone.`)) return;
     try {
       await api(`/api/admin/orders/${row.id}`, {
-        method: 'DELETE', headers: { authorization: `Bearer ${session?.access_token || ''}` },
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${session?.access_token || ''}` },
       });
       await loadAdmin('orders', session, { month });
-      setNotice(`Order ${row.code} was deleted.`);
-    } catch (error) { setNotice(error.message || 'Could not delete the order.'); }
+      setNotice(`Order ${label} was deleted.`);
+    } catch (error) {
+      setNotice(`Could not delete order ${label}: ${error.message}`);
+    }
   }
 
   async function updateOrderStatus(row, status, month) {
