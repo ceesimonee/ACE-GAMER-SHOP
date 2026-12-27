@@ -1,0 +1,17 @@
+ACE GAMER SHOP - CHECKOUT UPDATE
+
+1. Extract this ZIP into your ACE GAMER SHOP project folder.
+2. Allow the files to merge/replace while keeping the folder paths.
+3. Add your real GCash QR image at: client/public/gcash-qr.png
+   The checkout UI already points to /gcash-qr.png. The QR image itself was not
+   included in the project files supplied for this update, so add the image you
+   want customers to scan. PNG is recommended.
+4. The pickup subtext currently says: "269 Samonte St., Holy Spirit, Quezon City"
+   because no exact pickup address was supplied. Edit the text in
+   client/src/features/modals/Checkout.jsx if you want a public pickup location.
+5. Restart the app. For a production deployment, redeploy both the client and
+   server so the updated shipping/payment validation is active.
+
+The update expects the existing enabled shipping_methods rows for Lalamove,
+Store Pickup (or Pick-up/Pickup), and at least one of J&T Express, JNT, or LBC.
+The JNT/LBC card maps to whichever matching enabled row exists in Supabase.
