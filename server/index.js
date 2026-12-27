@@ -319,6 +319,79 @@ app.post('/api/admin/covers/bulk-suggest', db, requireAdmin, async (req,res) => 
   }
 });
 
+app.post('/api/admin/landscape/bulk-suggest', db, requireAdmin, async (req,res) => {
+  const offset = Math.max(0, Math.floor(Number(req.body?.offset) || 0));
+  const limit = Math.min(15, Math.max(1, Math.floor(Number(req.body?.limit) || 10)));
+  const apiKey = process.env.STEAMGRIDDB_API_KEY;
+  if (!apiKey) return res.status(503).json({error:'Landscape artwork search is not configured. Add STEAMGRIDDB_API_KEY to the server environment.'});
+  const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
+  try {
+    const {data:allGames,error} = await supabase.from('games').select('id,name,landscape_image_url').order('name',{ascending:true});
+    if (error) return fail(res,error,500);
+    const needsArt = (allGames || []).filter(game => !String(game.landscape_image_url || '').trim());
+    const batch = needsArt.slice(offset, offset + limit);
+    let cursor = 0;
+    const worker = async () => {
+      const results = [];
+      while (cursor < batch.length) {
+        const game = batch[cursor++];
+        const searchResponse = await fetch(`https://www.steamgriddb.com/api/v2/search/autocomplete/${encodeURIComponent(game.name)}`, {headers, signal:AbortSignal.timeout(15000)});
+        if (!searchResponse.ok) {
+          const error = new Error(searchResponse.status === 429 ? 'SteamGridDB rate limit reached. Resume the landscape scan shortly.' : `SteamGridDB search failed (${searchResponse.status}).`);
+          error.status = searchResponse.status === 429 ? 429 : 503;
+          throw error;
+        }
+        const matches = (await searchResponse.json()).data || [];
+        const exact = matches.filter(match => normalizeCoverTitle(match.name) === normalizeCoverTitle(game.name));
+        if (exact.length !== 1) {
+          results.push({id:game.id,name:game.name,status:exact.length > 1 ? 'ambiguous' : 'unmatched',candidates:matches.slice(0,3).map(match=>match.name)});
+          continue;
+        }
+        const match = exact[0];
+        const response = await fetch(`https://www.steamgriddb.com/api/v2/heroes/game/${encodeURIComponent(match.id)}?dimensions=1920x620&types=static&nsfw=false&humor=false`, {headers, signal:AbortSignal.timeout(15000)});
+        if (!response.ok) { results.push({id:game.id,name:game.name,status:'no-art',matchedName:match.name}); continue; }
+        const heroes = ((await response.json()).data || []).filter(item => item.url && Number(item.width || 0) > Number(item.height || 0));
+        heroes.sort((a,b) => Number(b.score || b.likes || 0) - Number(a.score || a.likes || 0));
+        const best = heroes[0];
+        if (!best) { results.push({id:game.id,name:game.name,status:'no-art',matchedName:match.name}); continue; }
+        results.push({id:game.id,name:game.name,status:'exact',matchedName:match.name,url:best.url,width:best.width || 1920,height:best.height || 620});
+      }
+      return results;
+    };
+    const chunks = await Promise.all(Array.from({length:Math.min(3,batch.length)},worker));
+    const items = chunks.flat();
+    res.set('Cache-Control','no-store');
+    res.json({items,total:needsArt.length,offset,nextOffset:offset+batch.length,hasMore:offset+batch.length<needsArt.length});
+  } catch (error) {
+    console.error('SteamGridDB landscape scan failed:',error.message);
+    res.status(error.status || 503).json({error:error.message || 'Could not complete the landscape artwork scan. Try again.'});
+  }
+});
+
+app.post('/api/admin/landscape/apply', db, requireAdmin, async (req,res) => {
+  const covers = req.body?.covers;
+  if (!Array.isArray(covers) || covers.length < 1 || covers.length > 100) return res.status(400).json({error:'Select between 1 and 100 landscape images per save.'});
+  const validated = [];
+  for (const cover of covers) {
+    const id = String(cover?.id || '').trim();
+    let url;
+    try { url = new URL(String(cover?.url || '')); } catch { return res.status(400).json({error:'A selected landscape image has an invalid URL.'}); }
+    if (!id || url.protocol !== 'https:' || !(url.hostname === 'steamgriddb.com' || url.hostname.endsWith('.steamgriddb.com'))) return res.status(400).json({error:'Only HTTPS SteamGridDB landscape artwork URLs can be saved.'});
+    validated.push({id,url:url.toString()});
+  }
+  const outcomes=[]; let cursor=0;
+  const worker=async()=>{while(cursor<validated.length){const item=validated[cursor++];
+    const {data:current,error:readError}=await supabase.from('games').select('id,landscape_image_url').eq('id',item.id).maybeSingle();
+    if(readError||!current){outcomes.push({id:item.id,ok:false,error:readError?.message||'Game record not found.'});continue;}
+    if(String(current.landscape_image_url||'').trim()){outcomes.push({id:item.id,ok:false,skipped:true,error:'Landscape artwork was added after the scan.'});continue;}
+    const {error}=await supabase.from('games').update({landscape_image_url:item.url}).eq('id',item.id);
+    outcomes.push({id:item.id,ok:!error,error:error?.message});
+  }};
+  try { await Promise.all(Array.from({length:Math.min(6,validated.length)},worker));
+    res.json({updated:outcomes.filter(x=>x.ok).length,failed:outcomes.filter(x=>!x.ok&&!x.skipped).length,skipped:outcomes.filter(x=>x.skipped).length});
+  } catch(error) { fail(res,error,500); }
+});
+
 app.post('/api/admin/covers/apply', db, requireAdmin, async (req,res) => {
   const covers = req.body?.covers;
   if (!Array.isArray(covers) || covers.length < 1 || covers.length > 100) return res.status(400).json({error:'Select between 1 and 100 cover suggestions per save.'});

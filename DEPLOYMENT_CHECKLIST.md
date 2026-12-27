@@ -58,3 +58,12 @@ After the backend is deployed with `STEAMGRIDDB_API_KEY`:
 5. Choose **Export JSON** in Admin if you also need a downloaded catalog JSON with the saved Supabase image URLs. The source file in `public/catalog/games.json` is not modified by a production Admin save.
 
 The scan uses portrait artwork filtered to 600×900 static grids. No automatic matching can guarantee every edition is correct; unmatched titles remain unchanged and can still be searched one at a time in the game editor. Confirm image-use rights before publishing artwork on a commercial storefront.
+
+## Landscape artwork for Featured / Random Picks
+
+1. In Supabase SQL Editor, run `supabase/migrations/20261227_add_landscape_game_art.sql` to add `games.landscape_image_url`.
+2. Replace the files from the landscape-art update ZIP in the project, keeping their folder paths.
+3. Keep `STEAMGRIDDB_API_KEY` in the local backend `.env` file (never in the Vite client).
+4. Restart the local app with `npm run dev` and sign in to Admin → Games.
+5. Open **Bulk landscape finder**, scan the catalog, review the suggested wide artwork, and save the selected exact matches. The scan can be resumed if SteamGridDB rate-limits or the connection stops.
+6. Games with saved landscape art use it in Featured / Random Picks. Portrait `image_url` remains unchanged for the Game List and build thumbnails. Titles without a confirmed landscape match continue to fall back to their existing image until manually reviewed.

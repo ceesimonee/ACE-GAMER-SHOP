@@ -31,3 +31,6 @@
 .bulk-cover-item.saved{border-color:#2b7054;opacity:.7}
 .bulk-cover-item.saved>svg{color:#65d6a2;flex-shrink:0}
 @media(max-width:640px){.bulk-cover-panel{padding:12px}.bulk-cover-head{align-items:stretch;flex-direction:column}.bulk-cover-actions{justify-content:flex-end}.bulk-cover-summary{align-items:stretch;flex-direction:column}.bulk-cover-summary .primary{width:100%}.bulk-cover-results{grid-template-columns:1fr}}
+
+/* Wide previews in the separate landscape-art review panel. */
+.landscape-cover-results .bulk-cover-item img{width:104px;height:59px;aspect-ratio:16/9;object-fit:cover}
