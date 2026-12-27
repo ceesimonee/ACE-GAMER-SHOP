@@ -11,6 +11,7 @@ create table if not exists public.games (
   is_popular boolean not null default false,
   is_hv boolean not null default false,
   image_url text,
+  landscape_image_url text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
