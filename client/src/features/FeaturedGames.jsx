@@ -123,7 +123,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     <div className="featured-rail-head"><b>🎮 RANDOM PICKS</b><span>Tap a card to feature it · Add directly to your build</span></div>
     <div className="featured-rail" ref={railRef} aria-label="Independent random game carousel">{railGames.map(({ game, index }) => <article className={`featured-tile ${index === displayRailIndex ? 'active' : ''}`} key={game.id}>
       <button className="featured-tile-pick" onClick={() => moveRailTo(safeRailIndex(index, activeGame.id))} aria-label={`Feature ${game.name} in the lower carousel`}>
-        {(game.landscape_image_url || game.image_url) && <img src={game.landscape_image_url || game.image_url} alt="" loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
+        {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{game.size_gb} GB · {tierName(game.tier)}</small></span>
       </button>
       <button className={`featured-tile-add ${selected.includes(game.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(game)} aria-label={`${selected.includes(game.id) ? 'Remove' : 'Add'} ${game.name} ${selected.includes(game.id) ? 'from' : 'to'} build`}>
         {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
