@@ -10,10 +10,12 @@ const shippingChoices = [
 ];
 const paymentChoices = {
   'JNT / LBC (Nationwide)': [
-    { id: 'COD', title: '💵 COD', detail: 'Cash on Delivery' },
-    { id: 'GCash', title: '📱 GCash', detail: 'Online payment' },
+    { id: 'GCash', title: '📱 GCash', detail: 'Online payment · Payment first before shipping' },
   ],
-  Lalamove: [{ id: 'GCash', title: '📱 GCash', detail: 'Online payment' }],
+  Lalamove: [
+    { id: 'GCash', title: '📱 GCash', detail: 'Online payment' },
+    { id: 'COD', title: '💵 COD', detail: 'Cash on Delivery' },
+  ],
   'Pick-up': [
     { id: 'Cash', title: '🏠 Cash', detail: 'Bayad sa pick-up' },
     { id: 'GCash', title: '📱 GCash', detail: 'Online payment' },
@@ -52,15 +54,8 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
     <div className="eyebrow">ORDER REQUEST / SECURE CHECKOUT</div>
     <h2 id="checkout-title">Delivery details</h2>
     <p className="modal-sub">Your chosen drive: <b>{drive?.label}</b> · {selected.length} games · {money(total)}</p>
-    <div className="checkout-grid">
-      <Field name="name" label="PANGALAN / NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
-      <Field name="phone" label="CONTACT NUMBER" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
-      <Field name="address" label="COMPLETE ADDRESS" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
-      <Field name="barangay" label="BARANGAY" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
-      <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
-      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (OPTIONAL)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
-    </div>
-
+    <input type="hidden" name="shipping" value={shippingOption}/>
+    <input type="hidden" name="payment" value={paymentMethod}/>
     <section className="checkout-choice-section" aria-labelledby="shipping-title">
       <div className="checkout-section-label" id="shipping-title">SHIPPING OPTION</div>
       <div className="checkout-choice-list" role="radiogroup" aria-label="Shipping option">
@@ -74,7 +69,7 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
 
     <section className="checkout-choice-section payment-choice-section" aria-labelledby="payment-title">
       <div className="checkout-section-label" id="payment-title">PAYMENT METHOD</div>
-      {shippingOption === 'Lalamove' && <div className="lalamove-rush-card"><b>🔴 RUSH — Order today, received tomorrow</b><small>No COD — payment first · Delivered anywhere via Lalamove</small></div>}
+      {shippingOption === 'Lalamove' && <div className="lalamove-rush-card"><b>🔴 RUSH — Order today, received tomorrow</b><small>Choose GCash (payment first) or COD · Delivered via Lalamove</small></div>}
       <div className="checkout-choice-list payment-choice-list" role="radiogroup" aria-label="Payment method">
         {allowedPayments.map(choice => <button type="button" key={choice.id} role="radio" aria-checked={paymentMethod === choice.id}
           className={`checkout-choice-card${paymentMethod === choice.id ? ' is-selected' : ''}`}
@@ -90,6 +85,16 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
         </div>
       </div>
     </section>
+    <div className="checkout-grid">
+      <Field name="name" label="PANGALAN / NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="phone" label="CONTACT NUMBER" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
+      <Field name="address" label="COMPLETE ADDRESS" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
+      <Field name="barangay" label="BARANGAY" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
+      <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
+      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (OPTIONAL)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
+    </div>
+
+
 
     {!selected.length && <p className="form-error">Choose at least one game before requesting this drive.</p>}
     {!canCheckout && <p className="form-error">This drive has no configured price yet. Ask the shop administrator to set a drive price.</p>}

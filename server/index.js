@@ -82,7 +82,12 @@ app.post('/api/orders', db, orderLimiter, async (req,res) => {
     }
     if (!Array.isArray(gameIds) || gameIds.length < 1 || gameIds.length > 300 || new Set(gameIds).size !== gameIds.length || !Array.isArray(addons) || addons.some(a => !Number.isInteger(Number(a.quantity)) || Number(a.quantity) < 1 || Number(a.quantity) > 20)) return res.status(400).json({ error:'Choose at least one game and verify your add-on selection.' });
     if (new Set(addons.map(a => a.id)).size !== addons.length) return res.status(400).json({ error:'An add-on was selected more than once.' });
-    if (!['GCash','Cash','COD'].includes(String(paymentMethod).trim())) return res.status(400).json({ error:'Choose a supported payment method.' });
+    const allowedPaymentsByShipping = {
+      'JNT / LBC (Nationwide)': ['GCash'],
+      'Lalamove': ['GCash','COD'],
+      'Pick-up': ['Cash','GCash']
+    };
+    if (!allowedPaymentsByShipping[shippingMethod] || !allowedPaymentsByShipping[shippingMethod].includes(String(paymentMethod).trim())) return res.status(400).json({ error:'The selected payment method is not available for this shipping option.' });
     const [drive, games, addonRows, shipping] = await Promise.all([
       supabase.from('drive_tiers').select('*').eq('id',driveTierId).eq('enabled',true).single(),
       gameIds.length ? supabase.from('games').select('*').in('id',gameIds) : Promise.resolve({data:[],error:null}),
