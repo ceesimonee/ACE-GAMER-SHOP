@@ -26,7 +26,6 @@ export default function App() {
   const [popularOnly, setPopularOnly] = useState(false);
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
-  const [hvOK, setHvOK] = useState(false);
   const [modal, setModal] = useState('');
   const [notice, setNotice] = useState('');
   const [drawer, setDrawer] = useState(false);
@@ -94,7 +93,7 @@ export default function App() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase();
     const games = store.games.filter(game =>
-      (category === 'All Games' || (category === '⚡ HV Games' ? game.is_hv : game.category === category))
+      (category === 'All Games' || game.category === category)
       && (!newOnly || game.is_new)
       && (!popularOnly || game.is_popular)
       && (tier === 'all' || game.tier === tier)
@@ -129,7 +128,6 @@ export default function App() {
   }
 
   function toggleGame(game) {
-    if (game.is_hv && !hvOK) { setModal('hv'); return; }
     if (selected.includes(game.id)) { setSelected(current => current.filter(id => id !== game.id)); return; }
     if (!drive) { setModal('drive'); return; }
     if (used + Number(game.size_gb) > Number(drive.usable_gb)) {
@@ -396,10 +394,9 @@ export default function App() {
       pageSize={pageSize} totalPages={totalPages} selected={selected} selectedGames={selectedGames} drive={drive} used={used} total={total}
       onToggleGame={toggleGame} onSelectAll={selectAll} onClear={() => setSelected([])} onRemove={id => setSelected(current => current.filter(item => item !== id))}
       addonQty={addonQty} onAddonQty={updateAddon} onChooseDrive={() => setModal('drive')} onCheckout={() => { setDrawer(false); setModal('checkout'); }}
-      onOpenDrawer={() => setDrawer(true)} drawer={drawer} onCloseDrawer={() => setDrawer(false)} onRequireHv={() => hvOK ? (setCategory('⚡ HV Games'), setPage(1)) : setModal('hv')} canCheckout={canCheckout}
+      onOpenDrawer={() => setDrawer(true)} drawer={drawer} onCloseDrawer={() => setDrawer(false)} canCheckout={canCheckout}
     />}
     <ShopDialogs modal={modal} setModal={setModal} store={store} drive={drive} onPickDrive={pickDrive}
-      onAcceptHv={() => { setHvOK(true); setCategory('⚡ HV Games'); setPage(1); setModal(''); }}
       restoreCode={restoreCode} setRestoreCode={setRestoreCode} onRestore={restore} onLogin={login} authError={authError}
       customer={customer} setCustomer={setCustomer} selected={selected} total={total} onPlaceOrder={placeOrder} canCheckout={canCheckout}
       order={order} onCopy={copy} notice={notice} submitting={submitting}/>

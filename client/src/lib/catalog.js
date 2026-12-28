@@ -1,7 +1,7 @@
 export const categories = [
   'All Games', '2 Players / Co-op', 'Action / Adventure', 'FPS / Shooting',
   'Fighting / Anime', 'Horror / Survival', 'Open World', 'RPG / JRPG',
-  'Racing', 'Sports', 'Strategy / Simulation', '⚡ HV Games',
+  'Racing', 'Sports', 'Strategy / Simulation',
 ];
 
 export const paymentMethods = ['GCash', 'Maya', 'Bank Transfer', 'COD'];
