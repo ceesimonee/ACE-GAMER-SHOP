@@ -4,9 +4,9 @@ import { money } from '../../lib/catalog.js';
 
 const GCashNumber = '09996896394';
 const shippingChoices = [
-  { id: 'JNT / LBC (Nationwide)', title: '📦 JNT / LBC (Nationwide)', detail: 'Order today, ship tomorrow · ₱200+' },
-  { id: 'Lalamove', title: '🔴 Lalamove', detail: 'Metro Manila only · ₱250–₱350' },
-  { id: 'Pick-up', title: '🏠 Pick-up', detail: 'Libre — 269 Samonte St., Holy Spirit, Quezon City' },
+  { id: 'JNT / LBC (Nationwide)', title: '📦 JNT (Nationwide)', detail: 'Order today, ship tomorrow · ₱100+' },
+  { id: 'Lalamove', title: '🔴 Lalamove', detail: 'Metro Manila only · ₱150–₱350' },
+  { id: 'Pick-up', title: '🏠 Pick-up', detail: '269 Samonte St., Holy Spirit, Quezon City' },
 ];
 const paymentChoices = {
   'JNT / LBC (Nationwide)': [
@@ -57,7 +57,8 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
     <input type="hidden" name="shipping" value={shippingOption}/>
     <input type="hidden" name="payment" value={paymentMethod}/>
     <div className="checkout-grid">
-      <Field name="name" label="FACEBOOK NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="fbname" label="FACEBOOK NAME" autoComplete="fbname" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="name" label="FULL NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
       <Field name="phone" label="CONTACT NUMBER (REQUIRED)" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
       <Field name="address" label="COMPLETE ADDRESS (REQUIRED)" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
       <Field name="barangay" label="BARANGAY (REQUIRED)" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
