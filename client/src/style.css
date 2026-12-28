@@ -93,3 +93,53 @@
     scroll-margin-block: 12px;
   }
 }
+
+
+/* Cross-device mobile viewport and alignment stability. */
+html {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body, #root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: clip;
+}
+img, video, canvas, svg {
+  max-width: 100%;
+}
+@media (max-width: 850px) {
+  .layout {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: auto;
+    padding-left: clamp(10px, 3.5vw, 18px);
+    padding-right: clamp(10px, 3.5vw, 18px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog, .hero, .section-head, .search-tools, .results-meta,
+  .game-grid, .admin-page, .admin-card, .orders-toolbar,
+  .order-card, .modal, .modal.checkout {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero { width: 100%; }
+  .hero-copy { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 560px) {
+  .topbar { width: 100%; max-width: 100%; }
+  .search-tools { width: 100%; }
+  .searchbox { min-width: 0; }
+  .section-head { flex-wrap: wrap; align-items: center; gap: 8px; }
+  .game-filter-actions { max-width: 100%; }
+  .modal-backdrop, .drawer-backdrop { width: 100%; max-width: 100%; }
+  .modal, .mobile-drawer { width: min(100%, 100vw); max-width: 100%; }
+  .admin-page { width: calc(100% - 20px); margin-inline: auto; }
+}
