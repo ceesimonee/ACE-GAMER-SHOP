@@ -62,7 +62,7 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
       <Field name="address" label="COMPLETE ADDRESS (REQUIRED)" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
       <Field name="barangay" label="BARANGAY (REQUIRED)" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
       <Field name="landmark" label="LANDMARK (OPTIONAL)" value={customer.landmark} onChange={event => setCustomer({ ...customer, landmark: event.target.value })}/>
-      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (REQUIRED)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
+      <Field name="facebook_profile_url" label="FACEBOOK PROFILE LINK (REQUIRED)" type="url" autoComplete="url" maxLength={2048} placeholder="https://www.facebook.com/your.profile" required value={customer.facebook_profile_url} onChange={event => setCustomer({ ...customer, facebook_profile_url: event.target.value })}/>
     </div>
 
 

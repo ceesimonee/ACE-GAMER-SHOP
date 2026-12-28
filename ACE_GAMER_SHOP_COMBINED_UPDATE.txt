@@ -1,0 +1,25 @@
+ACE GAMER SHOP - COMBINED UPDATE
+
+This package is based on the project ZIP uploaded on 2026-12-28 and combines the requested storefront, admin-cover, and checkout updates into ONE project package.
+
+INCLUDED:
+- Checkout shipping/payment option layout and mobile responsiveness, including responsive GCash QR sizing.
+- Hardware tier glow/highlight on game cards.
+- Game cover thumbnails in Your Configuration (desktop build panel).
+- Selected game cover thumbnails, remove controls, add-ons, totals, and scrolling in the mobile build drawer.
+- Popular Games and New Releases filters (already present in the supplied source and retained).
+- Admin landscape image URL and SteamGridDB landscape cover finder (already present in the supplied source and retained).
+- Existing app features and files from the uploaded project source, retained as the baseline.
+
+INSTALL:
+1. Back up the current project folder and database first.
+2. Extract this ZIP. It contains the complete project folder.
+3. Use this project folder as the updated source. Copy your existing .env file into the extracted project root; .env is intentionally not included for security.
+4. In the project root, run: npm install
+5. Run: npm run build
+6. Deploy/restart the frontend and backend using your normal hosting process.
+7. No new SQL migration is included for this combined update. The supplied project already contains migrations 005_popular_games.sql and 006_landscape_image_url.sql. If you have not run them on your Supabase project, run them in order in the Supabase SQL Editor.
+
+NOTES:
+- Keep your existing .env values and never publish them.
+- This package was assembled from the uploaded source and prior patches. A production build could not be run in this environment because dependencies were not installed (Vite was unavailable). Please run npm install and npm run build locally before deployment.
