@@ -101,8 +101,12 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
       const rail = railRef.current;
       const activeCard = rail?.querySelector('.featured-tile.active');
       if (!rail || !activeCard) return;
-      const left = activeCard.offsetLeft - 8;
-      rail.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      // Keep the highlighted game centered in the visible carousel window.
+      const left = activeCard.offsetLeft + (activeCard.offsetWidth / 2) - (rail.clientWidth / 2);
+      rail.scrollTo({
+        left: Math.max(0, left),
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [railIndex, heroGameId, railSequence.length]);

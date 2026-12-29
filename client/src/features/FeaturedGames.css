@@ -91,3 +91,23 @@
 @media(prefers-reduced-motion:reduce) {
   .featured-rank { animation: none; }
 }
+
+
+/* Keep the active Top 10 card centered, including when the first item is selected. */
+.featured-rail {
+  padding-left: max(12px, calc(50% - 95px));
+  padding-right: max(12px, calc(50% - 95px));
+  scroll-padding-inline: 50%;
+}
+@media (max-width: 760px) {
+  .featured-rail {
+    padding-left: max(12px, calc(50% - 83px));
+    padding-right: max(12px, calc(50% - 83px));
+  }
+}
+@media (max-width: 460px) {
+  .featured-rail {
+    padding-left: max(12px, calc(50% - 75px));
+    padding-right: max(12px, calc(50% - 75px));
+  }
+}
