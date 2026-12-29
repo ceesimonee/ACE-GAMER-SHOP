@@ -143,3 +143,48 @@ img, video, canvas, svg {
   .modal, .mobile-drawer { width: min(100%, 100vw); max-width: 100%; }
   .admin-page { width: calc(100% - 20px); margin-inline: auto; }
 }
+
+
+/* Facebook display name: paired with Full Name on desktop, stacked immediately below on phones. */
+.checkout-grid .field:nth-child(4) { grid-column: 1 / -1; }
+.checkout-grid .field:nth-child(7) { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .checkout-grid .field:nth-child(4),
+  .checkout-grid .field:nth-child(7) { grid-column: auto; }
+}
+
+/* Mobile storage telemetry bar mirrors the desktop capacity indicator. */
+@media (max-width: 850px) {
+  .mobile-build {
+    height: 62px;
+    padding-bottom: 9px;
+  }
+  .mobile-capacity-track {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 5px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #303844;
+    box-shadow: inset 0 1px 2px #0008;
+  }
+  .mobile-capacity-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#0789ac,#33d3ef);
+    box-shadow: 0 0 9px #38bdf8;
+    transition: width .25s ease;
+  }
+}
+@media (max-width: 420px) {
+  .mobile-build { height: 62px; padding-bottom: 9px; }
+}
+
+/* Checkout form layout: Facebook name sits beside Full Name on desktop. */
+@media (min-width: 561px) {
+  .checkout-grid .field:nth-child(1),
+  .checkout-grid .field:nth-child(2) { grid-column: auto; }
+}

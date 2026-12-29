@@ -68,6 +68,8 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const railSequence = useMemo(() => resolveTopPicks(games), [games]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [railIndex, setRailIndex] = useState(0);
+  const newReleases = useMemo(() => games.filter(game => game.is_new).slice().sort((a, b) => String(b.release_date || b.created_at || '').localeCompare(String(a.release_date || a.created_at || ''))), [games]);
+  const [newReleaseIndex, setNewReleaseIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const heroGameId = featured[heroIndex]?.id;
   const heroGameIdRef = useRef(heroGameId);
@@ -92,18 +94,14 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     return () => window.clearInterval(timer);
   }, [railSequence.length, paused]);
 
-  useEffect(() => {
-    if (railSequence.length > 1 && railSequence[railIndex]?.game?.id === heroGameId) {
-      setRailIndex(index => nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameId));
-    }
-  }, [heroGameId, railIndex, railSequence]);
+
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const rail = railRef.current;
       const activeCard = rail?.querySelector('.featured-tile.active');
       if (!rail || !activeCard) return;
-      const left = activeCard.offsetLeft - (rail.clientWidth - activeCard.clientWidth) / 2;
+      const left = activeCard.offsetLeft - 8;
       rail.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -112,17 +110,15 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   if (!featured.length) return null;
 
   const activeGame = featured[heroIndex] || featured[0];
-  const displayRailIndex = railSequence.length > 1 && railSequence[railIndex]?.game?.id === activeGame.id
-    ? nextIndexWithDifferentGame(railSequence, (railIndex + 1) % railSequence.length, activeGame.id)
-    : railIndex;
+  const displayRailIndex = railIndex;
   const move = direction => setHeroIndex(index => (index + direction + featured.length) % featured.length);
   const moveRailTo = index => setRailIndex(index);
   const moveHeroTo = index => setHeroIndex(index);
-  const safeRailIndex = (index, forbiddenId) => nextIndexWithDifferentGame(railSequence, index, forbiddenId);
+  const safeRailIndex = index => index;
   const dotCount = Math.min(9, featured.length);
   const dotStart = Math.max(0, Math.min(heroIndex - Math.floor(dotCount / 2), featured.length - dotCount));
   const railCount = Math.min(10, railSequence.length);
-  const railStart = (displayRailIndex - Math.floor(railCount / 2) + railSequence.length) % railSequence.length;
+  const railStart = 0;
   const railGames = Array.from({ length: railCount }, (_, offset) => ({
     pick: railSequence[(railStart + offset) % railSequence.length],
     index: (railStart + offset) % railSequence.length,
@@ -160,5 +156,16 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
       </button>
     </article>; })}</div>
+    {newReleases.length > 0 && <>
+      <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b></div>
+      <div className="featured-rail new-release-rail" aria-label="New releases games carousel">{newReleases.map((game, index) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
+        <button className="featured-tile-pick" onClick={() => setNewReleaseIndex(index)} aria-label={`Select ${game.name} from new releases`}><span className="featured-new-badge">NEW</span>
+          {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{Number(game.size_gb || 0)} GB · {tierName(game.tier)}</small></span>
+        </button>
+        <button className={`featured-tile-add ${selected.includes(game.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(game)} aria-label={`${selected.includes(game.id) ? 'Remove' : 'Add'} ${game.name} ${selected.includes(game.id) ? 'from' : 'to'} build`}>
+          {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
+        </button>
+      </article>)}</div>
+    </>}
   </section>;
 }

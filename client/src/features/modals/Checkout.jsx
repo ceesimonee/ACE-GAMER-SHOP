@@ -58,6 +58,7 @@ export default function Checkout({ setModal, store, drive, selected, customer, s
     <input type="hidden" name="payment" value={paymentMethod}/>
     <div className="checkout-grid">
       <Field name="name" label="FULL NAME" autoComplete="name" required value={customer.name} onChange={event => setCustomer({ ...customer, name: event.target.value })}/>
+      <Field name="facebook_name" label="FACEBOOK NAME" autoComplete="off" placeholder="Enter your Facebook name" value={customer.facebook_name || ''} onChange={event => setCustomer({ ...customer, facebook_name: event.target.value })}/>
       <Field name="phone" label="CONTACT NUMBER (REQUIRED)" type="tel" autoComplete="tel" inputMode="tel" minLength="7" maxLength="18" required value={customer.phone} onChange={event => setCustomer({ ...customer, phone: event.target.value })}/>
       <Field name="address" label="COMPLETE ADDRESS (REQUIRED)" autoComplete="street-address" required value={customer.address} onChange={event => setCustomer({ ...customer, address: event.target.value })}/>
       <Field name="barangay" label="BARANGAY (REQUIRED)" required value={customer.barangay} onChange={event => setCustomer({ ...customer, barangay: event.target.value })}/>
