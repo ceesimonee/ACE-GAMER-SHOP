@@ -89,20 +89,10 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
 
   useEffect(() => {
     if (railSequence.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-
-    // Let the carousel open on the first ranked game (#1) long enough to be
-    // clearly seen before the existing automatic rotation begins.
-    let interval;
-    const startRotation = window.setTimeout(() => {
-      interval = window.setInterval(() => setRailIndex(index => {
-        return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
-      }), 5100);
-    }, 12000);
-
-    return () => {
-      window.clearTimeout(startRotation);
-      if (interval) window.clearInterval(interval);
-    };
+    const timer = window.setInterval(() => setRailIndex(index => {
+      return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
+    }), 5100);
+    return () => window.clearInterval(timer);
   }, [railSequence.length, paused]);
 
 
@@ -153,11 +143,15 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const dotCount = Math.min(9, featured.length);
   const dotStart = Math.max(0, Math.min(heroIndex - Math.floor(dotCount / 2), featured.length - dotCount));
   const railCount = Math.min(10, railSequence.length);
-  const railStart = 0;
-  const railGames = Array.from({ length: railCount }, (_, offset) => ({
-    pick: railSequence[(railStart + offset) % railSequence.length],
-    index: (railStart + offset) % railSequence.length,
-  }));
+  // Rotate the Top 10 sequence around the selected rank so the active card
+  // always has neighboring cards on both sides. Rank #1 therefore starts in
+  // the center instead of at the left edge, without changing the carousel UI.
+  const railCenterOffset = Math.floor((railCount - 1) / 2);
+  const railStart = railCount ? (displayRailIndex - railCenterOffset + railSequence.length) % railSequence.length : 0;
+  const railGames = Array.from({ length: railCount }, (_, offset) => {
+    const index = (railStart + offset) % railSequence.length;
+    return { pick: railSequence[index], index };
+  });
 
   return <section className="featured-games" aria-label="Featured games" onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
     <div className="featured-hero" key={activeGame.id}>
@@ -192,7 +186,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
       </button>
     </article>; })}</div>
     {newReleases.length > 0 && <>
-      <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b></div>
+      <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b><span>({newReleases.length})</span></div>
       <div className="featured-rail new-release-rail" ref={newReleaseRailRef} aria-label="New releases games carousel">{newReleases.map((game, index) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
         <button className="featured-tile-pick" onClick={() => setNewReleaseIndex(index)} aria-label={`Select ${game.name} from new releases`}><span className="featured-new-badge">NEW</span>
           {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{Number(game.size_gb || 0)} GB · {tierName(game.tier)}</small></span>
