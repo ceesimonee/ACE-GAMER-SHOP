@@ -89,10 +89,20 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
 
   useEffect(() => {
     if (railSequence.length < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setRailIndex(index => {
-      return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
-    }), 5100);
-    return () => window.clearInterval(timer);
+
+    // Let the carousel open on the first ranked game (#1) long enough to be
+    // clearly seen before the existing automatic rotation begins.
+    let interval;
+    const startRotation = window.setTimeout(() => {
+      interval = window.setInterval(() => setRailIndex(index => {
+        return nextIndexWithDifferentGame(railSequence, (index + 1) % railSequence.length, heroGameIdRef.current);
+      }), 5100);
+    }, 12000);
+
+    return () => {
+      window.clearTimeout(startRotation);
+      if (interval) window.clearInterval(interval);
+    };
   }, [railSequence.length, paused]);
 
 
