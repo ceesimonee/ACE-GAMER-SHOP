@@ -74,6 +74,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const heroGameId = featured[heroIndex]?.id;
   const heroGameIdRef = useRef(heroGameId);
   const railRef = useRef(null);
+  const newReleaseRailRef = useRef(null);
   heroGameIdRef.current = heroGameId;
 
   useEffect(() => {
@@ -97,19 +98,39 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
 
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const rail = railRef.current;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const centerActiveCard = rail => {
       const activeCard = rail?.querySelector('.featured-tile.active');
       if (!rail || !activeCard) return;
-      // Keep the highlighted game centered in the visible carousel window.
-      const left = activeCard.offsetLeft + (activeCard.offsetWidth / 2) - (rail.clientWidth / 2);
-      rail.scrollTo({
-        left: Math.max(0, left),
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-      });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [railIndex, heroGameId, railSequence.length]);
+
+      // Measure both elements in the same viewport coordinate space. This avoids
+      // offsetParent differences and keeps the selected card in the true center.
+      const railBounds = rail.getBoundingClientRect();
+      const cardBounds = activeCard.getBoundingClientRect();
+      const railCenter = railBounds.left + (rail.clientWidth / 2);
+      const cardCenter = cardBounds.left + (cardBounds.width / 2);
+      const nextLeft = rail.scrollLeft + cardCenter - railCenter;
+      rail.scrollTo({ left: Math.max(0, nextLeft), behavior });
+    };
+
+    const centerBothRails = () => {
+      centerActiveCard(railRef.current);
+      centerActiveCard(newReleaseRailRef.current);
+    };
+
+    // Center immediately, then once more after the active-card width transition
+    // finishes so the growing/shrinking card cannot leave the carousel off-center.
+    const frame = window.requestAnimationFrame(centerBothRails);
+    const settleTimer = window.setTimeout(centerBothRails, 460);
+    const handleResize = () => window.requestAnimationFrame(centerBothRails);
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [railIndex, newReleaseIndex, heroGameId, railSequence.length, newReleases.length]);
 
   if (!featured.length) return null;
 
@@ -162,7 +183,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     </article>; })}</div>
     {newReleases.length > 0 && <>
       <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b></div>
-      <div className="featured-rail new-release-rail" aria-label="New releases games carousel">{newReleases.map((game, index) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
+      <div className="featured-rail new-release-rail" ref={newReleaseRailRef} aria-label="New releases games carousel">{newReleases.map((game, index) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
         <button className="featured-tile-pick" onClick={() => setNewReleaseIndex(index)} aria-label={`Select ${game.name} from new releases`}><span className="featured-new-badge">NEW</span>
           {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{Number(game.size_gb || 0)} GB · {tierName(game.tier)}</small></span>
         </button>
