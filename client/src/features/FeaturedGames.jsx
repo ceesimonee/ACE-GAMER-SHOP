@@ -152,6 +152,17 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     const index = (railStart + offset) % railSequence.length;
     return { pick: railSequence[index], index };
   });
+  // Apply the same circular ordering to New Releases: the selected release
+  // is placed in the middle, with the remaining releases distributed on both
+  // sides. The original index is retained so selection state stays correct.
+  const newReleaseCenterOffset = Math.floor((newReleases.length - 1) / 2);
+  const newReleaseStart = newReleases.length
+    ? (newReleaseIndex - newReleaseCenterOffset + newReleases.length) % newReleases.length
+    : 0;
+  const newReleaseRailGames = Array.from({ length: newReleases.length }, (_, offset) => {
+    const index = (newReleaseStart + offset) % newReleases.length;
+    return { game: newReleases[index], index };
+  });
 
   return <section className="featured-games" aria-label="Featured games" onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
     <div className="featured-hero" key={activeGame.id}>
@@ -187,7 +198,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     </article>; })}</div>
     {newReleases.length > 0 && <>
       <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b><span>({newReleases.length})</span></div>
-      <div className="featured-rail new-release-rail" ref={newReleaseRailRef} aria-label="New releases games carousel">{newReleases.map((game, index) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
+      <div className="featured-rail new-release-rail" ref={newReleaseRailRef} aria-label="New releases games carousel">{newReleaseRailGames.map(({ game, index }) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
         <button className="featured-tile-pick" onClick={() => setNewReleaseIndex(index)} aria-label={`Select ${game.name} from new releases`}><span className="featured-new-badge">NEW</span>
           {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{Number(game.size_gb || 0)} GB · {tierName(game.tier)}</small></span>
         </button>
