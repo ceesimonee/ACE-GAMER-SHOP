@@ -155,7 +155,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!loading && configReady && !configError && !drive && store.drives.length) setModal('drive');
+    if (!loading && configReady && !drive && store.drives.length) setModal('drive');
   }, [loading, configReady, configError, drive, store.drives.length]);
 
   useEffect(() => {
