@@ -68,13 +68,10 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
   const railSequence = useMemo(() => resolveTopPicks(games), [games]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [railIndex, setRailIndex] = useState(0);
-  const newReleases = useMemo(() => games.filter(game => game.is_new).slice().sort((a, b) => String(b.release_date || b.created_at || '').localeCompare(String(a.release_date || a.created_at || ''))), [games]);
-  const [newReleaseIndex, setNewReleaseIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const heroGameId = featured[heroIndex]?.id;
   const heroGameIdRef = useRef(heroGameId);
   const railRef = useRef(null);
-  const newReleaseRailRef = useRef(null);
   heroGameIdRef.current = heroGameId;
 
   useEffect(() => {
@@ -115,7 +112,6 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
 
     const centerBothRails = () => {
       centerActiveCard(railRef.current);
-      centerActiveCard(newReleaseRailRef.current);
     };
 
     // Center immediately, then once more after the active-card width transition
@@ -130,7 +126,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
       window.clearTimeout(settleTimer);
       window.removeEventListener('resize', handleResize);
     };
-  }, [railIndex, newReleaseIndex, heroGameId, railSequence.length, newReleases.length]);
+  }, [railIndex, heroGameId, railSequence.length]);
 
   if (!featured.length) return null;
 
@@ -152,17 +148,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
     const index = (railStart + offset) % railSequence.length;
     return { pick: railSequence[index], index };
   });
-  // Apply the same circular ordering to New Releases: the selected release
-  // is placed in the middle, with the remaining releases distributed on both
-  // sides. The original index is retained so selection state stays correct.
-  const newReleaseCenterOffset = Math.floor((newReleases.length - 1) / 2);
-  const newReleaseStart = newReleases.length
-    ? (newReleaseIndex - newReleaseCenterOffset + newReleases.length) % newReleases.length
-    : 0;
-  const newReleaseRailGames = Array.from({ length: newReleases.length }, (_, offset) => {
-    const index = (newReleaseStart + offset) % newReleases.length;
-    return { game: newReleases[index], index };
-  });
+
 
   return <section className="featured-games" aria-label="Featured games" onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}>
     <div className="featured-hero" key={activeGame.id}>
@@ -196,16 +182,6 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
       </button>
     </article>; })}</div>
-    {newReleases.length > 0 && <>
-      <div className="featured-rail-head new-release-rail-head"><b>NEW RELEASES</b><span>({newReleases.length})</span></div>
-      <div className="featured-rail new-release-rail" ref={newReleaseRailRef} aria-label="New releases games carousel">{newReleaseRailGames.map(({ game, index }) => <article className={`featured-tile ${index === newReleaseIndex ? 'active' : ''}`} key={game.id}>
-        <button className="featured-tile-pick" onClick={() => setNewReleaseIndex(index)} aria-label={`Select ${game.name} from new releases`}><span className="featured-new-badge">NEW</span>
-          {game.image_url && <img src={game.image_url} alt={`${game.name} cover`} loading="lazy" onError={event => { event.currentTarget.style.display = 'none'; }}/>}<span className="featured-tile-info"><b>{game.name}</b><small>{Number(game.size_gb || 0)} GB · {tierName(game.tier)}</small></span>
-        </button>
-        <button className={`featured-tile-add ${selected.includes(game.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(game)} aria-label={`${selected.includes(game.id) ? 'Remove' : 'Add'} ${game.name} ${selected.includes(game.id) ? 'from' : 'to'} build`}>
-          {selected.includes(game.id) ? <Check size={12}/> : <Plus size={12}/>} {selected.includes(game.id) ? 'ADDED' : 'ADD'}
-        </button>
-      </article>)}</div>
-    </>}
+
   </section>;
 }

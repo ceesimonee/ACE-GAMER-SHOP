@@ -188,3 +188,23 @@ img, video, canvas, svg {
   .checkout-grid .field:nth-child(1),
   .checkout-grid .field:nth-child(2) { grid-column: auto; }
 }
+
+
+/* Catalog controls: inline tier filters beside title count, with no specs dropdown. */
+.catalog-heading{min-width:0}
+.catalog-title-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.catalog-title-line h2{margin:5px 0 0}
+.catalog-tier-filters{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.catalog-tier-filters button{appearance:none;border:1px solid #303847;background:#111720;color:#aeb8c8;border-radius:4px;padding:6px 9px;font:800 9px Inter,system-ui,sans-serif;letter-spacing:.45px;cursor:pointer;white-space:nowrap;transition:border-color .18s,background .18s,color .18s,box-shadow .18s}
+.catalog-tier-filters button:hover{border-color:#657184;color:#f1f5fa}
+.catalog-tier-filters button.active{color:#f4f7fb;border-color:#38bdf8;background:#0e74901c;box-shadow:0 0 10px #38bdf833}
+.new-filter.selected{color:#9de8ff;border-color:#167d9b;background:#0e74901c}
+.game-filter-actions .new-filter span{opacity:.72;font-size:.92em}
+@media(max-width:700px){
+  .catalog-title-line{gap:7px}
+  .catalog-title-line h2{font-size:18px}
+  .catalog-tier-filters{gap:4px}
+  .catalog-tier-filters button{padding:5px 6px;font-size:8px}
+  .game-filter-actions{justify-content:flex-start;width:100%}
+  .game-filter-actions .filter-trigger{font-size:8px;padding:7px 8px}
+}
