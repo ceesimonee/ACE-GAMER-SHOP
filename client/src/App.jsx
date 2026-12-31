@@ -53,6 +53,7 @@ export default function App() {
   const [sort, setSort] = useState('name');
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState('');
+  const drivePickerOpenedRef = useRef(false);
   const [notice, setNotice] = useState('');
   const [drawer, setDrawer] = useState(false);
   const [admin, setAdmin] = useState(false);
@@ -155,8 +156,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!loading && configReady && !drive && store.drives.length) setModal('drive');
-  }, [loading, configReady, configError, drive, store.drives.length]);
+    // Show the drive picker once on every fresh page load, including when a
+    // previous build restored a drive choice. This keeps the required startup
+    // step visible while preserving the saved selection as the chosen option.
+    if (drivePickerOpenedRef.current) return;
+    if (configReady && store.drives.length > 0) {
+      drivePickerOpenedRef.current = true;
+      setModal('drive');
+    }
+  }, [configReady, store.drives.length]);
 
   useEffect(() => {
     // Persist the latest successful live snapshot for returning visitors.
