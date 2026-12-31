@@ -1,4 +1,4 @@
-import { ArrowUpDown, ChevronDown, Gamepad2, HardDrive, Minus, Plus, Search, ShieldCheck, ShoppingBag, Zap, X } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Gamepad2, HardDrive, Minus, Plus, Search, ShieldCheck, SlidersHorizontal, ShoppingBag, Zap, X } from 'lucide-react';
 import GameCard from '../components/GameCard.jsx';
 import { categories, money } from '../lib/catalog.js';
 import FeaturedGames from './FeaturedGames.jsx';
@@ -13,11 +13,29 @@ export default function Storefront({
 }) {
   return <>
     <main className="layout"><section className="catalog">
-      <div className="hero"><div className="hero-copy"><div className="eyebrow"><span className="status-dot"/> CUSTOM DRIVE CONFIGURATOR / PH</div><h1>YOUR GAMES.<br/><em>YOUR CHOICES.</em></h1><p>Build a drive around your library. Pick your capacity, stack the games you want, and send your order to the shop.</p><button className="hero-cta" onClick={onChooseDrive}><Zap size={18}/>{drive ? 'DRIVE SELECTED' : 'CHOOSE YOUR DRIVE'}<span>↗</span></button></div><div className="hero-art" aria-hidden="true"><div className="ring ring-a"/><div className="ring ring-b"/><div className="core"><Gamepad2 size={54}/></div><span className="hud-label">AGS / 01</span><span className="hud-code">CAPACITY<br/>OPTIMIZED</span></div><div className="hero-lines"/></div>
+      <div className="hero">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="status-dot"/> CUSTOM DRIVE CONFIGURATOR / PH</div>
+          <h1>YOUR GAMES.<br/><em>YOUR CHOICES.</em></h1>
+          <p>Build a drive around your library. Pick your capacity, stack the games you want, and send your order to the shop.</p>
+          <button className="hero-cta" onClick={onChooseDrive}><Zap size={18}/>{drive ? 'DRIVE SELECTED' : 'CHOOSE YOUR DRIVE'}<span>↗</span></button>
+        </div>
+        <div className="hero-art" style={{ '--hero-progress': `${drive ? Math.min(100, used / Number(drive.usable_gb || 1) * 100) : 0}%` }}>
+          <div className="ring ring-a"/>
+          <div className="ring ring-b"/>
+          <button className="core hero-core-button" type="button" onClick={onChooseDrive} aria-label="Open drive selection" title="Choose or change your drive">
+            <Gamepad2 size={54}/><span className="hero-core-hint">{drive ? 'CHANGE DRIVE' : 'TAP TO START'}</span>
+          </button>
+          <span className="hud-label">AGS / 01</span>
+          <span className="hud-code">{drive ? <>{Math.max(0, Number(drive.usable_gb) - used).toFixed(1)} GB<br/>AVAILABLE</> : <>CAPACITY<br/>OPTIMIZED</>}</span>
+          <span className="hero-telemetry">{drive ? `${used.toFixed(1)} / ${Number(drive.usable_gb).toFixed(0)} GB USED` : 'SYSTEM READY'}</span>
+        </div>
+        <div className="hero-lines"/>
+      </div>
       {loadError ? <div className="error-panel"><h2>Store connection unavailable</h2><p>{loadError}</p><button className="outline" onClick={reload}>Retry connection</button></div> : <>
         <FeaturedGames games={store.games} selected={selected} onToggleGame={onToggleGame}/>
-        <div className="section-head"><div className="catalog-heading"><div className="eyebrow">01 / GAME DATABASE</div><div className="catalog-title-line"><h2>Build your library <span className="count">{store.games.length} TITLES</span></h2><div className="catalog-tier-filters" role="group" aria-label="Filter by hardware tier"><button type="button" className={tier === 'light' ? 'active' : ''} aria-pressed={tier === 'light'} onClick={() => { setTier(tier === 'light' ? 'all' : 'light'); setPage(1); }}>🟢 LOW</button><button type="button" className={tier === 'medium' ? 'active' : ''} aria-pressed={tier === 'medium'} onClick={() => { setTier(tier === 'medium' ? 'all' : 'medium'); setPage(1); }}>🟡 MID</button><button type="button" className={tier === 'high' ? 'active' : ''} aria-pressed={tier === 'high'} onClick={() => { setTier(tier === 'high' ? 'all' : 'high'); setPage(1); }}>🔴 HIGH</button></div></div></div><div className="game-filter-actions"><button className={`filter-trigger popular-filter ${popularOnly ? 'selected' : ''}`} aria-pressed={popularOnly} onClick={() => { const next = !popularOnly; setPopularOnly(next); if (next) setNewOnly(false); setPage(1); }}>⭐ POPULAR GAMES</button><button className={`filter-trigger new-filter ${newOnly ? 'selected' : ''}`} aria-pressed={newOnly} onClick={() => { const next = !newOnly; setNewOnly(next); if (next) setPopularOnly(false); setPage(1); }}>🔥 NEW RELEASES <span>({store.games.filter(game => game.is_new).length})</span></button></div></div>
-        <div className="search-tools"><label className="searchbox"><Search size={18}/><input placeholder="Search games or tags..." value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/><kbd aria-hidden="true">⌕</kbd></label><div className="select-wrap"><ArrowUpDown size={15}/><select aria-label="Sort games" value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}><option value="name">A–Z</option><option value="z">Z–A</option><option value="sizeup">Size ↑</option><option value="sizedown">Size ↓</option></select><ChevronDown size={14}/></div></div>
+        <div className="section-head"><div><div className="eyebrow">01 / GAME DATABASE</div><h2>Build your library <span className="count">{store.games.length} TITLES</span></h2></div><div className="game-filter-actions"><button className={`filter-trigger popular-filter ${popularOnly ? 'selected' : ''}`} aria-pressed={popularOnly} onClick={() => { const next = !popularOnly; setPopularOnly(next); if (next) setNewOnly(false); setPage(1); }}>⭐ POPULAR GAMES</button></div></div>
+        <div className="search-tools"><label className="searchbox"><Search size={18}/><input placeholder="Search games or tags..." value={query} onChange={event => { setQuery(event.target.value); setPage(1); }}/><kbd aria-hidden="true">⌕</kbd></label><div className="select-wrap"><SlidersHorizontal size={15}/><select aria-label="Filter by hardware tier" value={tier} onChange={event => { setTier(event.target.value); setPage(1); }}><option value="all">All specs</option><option value="light">🟢 Low</option><option value="medium">🟡 Mid</option><option value="high">🔴 High</option></select><ChevronDown size={14}/></div><div className="select-wrap"><ArrowUpDown size={15}/><select aria-label="Sort games" value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}><option value="name">A–Z</option><option value="z">Z–A</option><option value="sizeup">Size ↑</option><option value="sizedown">Size ↓</option></select><ChevronDown size={14}/></div></div>
         <div className="category-strip" aria-label="Game categories">{categories.map(item => <button key={item} className={category === item ? 'on' : ''} aria-pressed={category === item} onClick={() => (setCategory(item), setPage(1))}>{item}</button>)}</div>
         <div className="results-meta"><span>SHOWING <b>{filtered.length ? Math.min(pageSize, filtered.length - (page - 1) * pageSize) : 0}</b> OF <b>{filtered.length}</b> MATCHES</span><div><button onClick={onSelectAll}>✓ SELECT FITTING</button><button onClick={onClear}>× CLEAR BUILD</button></div></div>
         <div className="game-grid">{filtered.slice((page - 1) * pageSize, page * pageSize).map(game => <GameCard key={game.id} game={game} selected={selected.includes(game.id)} onClick={() => onToggleGame(game)}/>)}</div>{!filtered.length && <div className="empty">No titles match those filters.</div>}
