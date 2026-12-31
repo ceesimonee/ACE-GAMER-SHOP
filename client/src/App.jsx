@@ -11,11 +11,37 @@ import { createMonthlyOrdersPdf } from './lib/monthlyReport.js';
 import './style.css';
 
 const emptyStore = { games: [], drives: [], addons: [], shipping: [], messengerUrl: '' };
+const STORE_CACHE_KEY = 'ags-store-cache-v2';
+
+function readStoreCache() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(STORE_CACHE_KEY) || 'null');
+    const data = cached?.data;
+    if (!data || !Array.isArray(data.games) || !Array.isArray(data.drives)
+      || !Array.isArray(data.addons) || !Array.isArray(data.shipping)) return null;
+    return data;
+  } catch { return null; }
+}
+
+function writeStoreCache(data) {
+  try { localStorage.setItem(STORE_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data })); }
+  catch { /* The live store still works when browser storage is unavailable. */ }
+}
 
 export default function App() {
   const [store, setStore] = useState(emptyStore);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [configReady, setConfigReady] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+  const [configError, setConfigError] = useState('');
+  const liveCatalogRef = useRef(false);
+  const savedBuildRef = useRef(undefined);
+  if (savedBuildRef.current === undefined) {
+    try { savedBuildRef.current = JSON.parse(localStorage.getItem('ags-build') || 'null'); }
+    catch { savedBuildRef.current = null; }
+  }
   const [drive, setDrive] = useState(null);
   const [selected, setSelected] = useState([]);
   const [addonQty, setAddonQty] = useState({});
@@ -44,43 +70,105 @@ export default function App() {
   const submittingRef = useRef(false);
 
   async function reload() {
-    setLoading(true);
-    try {
-      const data = await api('/api/store');
-      setStore(data);
-      setLoadError('');
-      const stored = localStorage.getItem('ags-build');
-      if (stored) {
-        try {
-          const saved = JSON.parse(stored);
-          const validIds = new Set(data.games.map(game => game.id));
-          setDrive(saved.drive || null);
-          setSelected((saved.selected || []).filter(id => validIds.has(id)));
-          setAddonQty(saved.addonQty || {});
-        } catch { localStorage.removeItem('ags-build'); }
-      }
-    } catch (error) {
-      setLoadError(error.message || 'Could not load the store.');
-    } finally {
+    const cached = readStoreCache();
+    if (cached && !catalogReady && !configReady) {
+      // Returning visitors can browse the last successful snapshot immediately.
+      setStore(cached);
+      setCatalogReady(true);
+      setConfigReady(true);
+      liveCatalogRef.current = true;
       setLoading(false);
+      const saved = savedBuildRef.current;
+      if (saved) {
+        const validIds = new Set(cached.games.map(game => game.id));
+        setSelected((saved.selected || []).filter(id => validIds.has(id)));
+        setAddonQty(saved.addonQty || {});
+        setDrive(saved.drive ? (cached.drives.find(item => item.id === saved.drive.id) || saved.drive) : null);
+      }
     }
+    setLoadError('');
+    setCatalogError('');
+    setConfigError('');
+
+    // Fetch the live game records separately from configuration. The catalog can
+    // become interactive as soon as its own query finishes instead of waiting
+    // for drive, add-on, and shipping queries to finish too.
+    const gamesTask = api('/api/store/games').then(data => {
+      const games = Array.isArray(data.games) ? data.games : [];
+      liveCatalogRef.current = true;
+      setStore(current => ({ ...current, games }));
+      setCatalogReady(true);
+      setCatalogError('');
+      const saved = savedBuildRef.current;
+      if (saved) {
+        const validIds = new Set(games.map(game => game.id));
+        setSelected((saved.selected || []).filter(id => validIds.has(id)));
+        setAddonQty(saved.addonQty || {});
+        if (saved.drive) setDrive(saved.drive);
+      }
+    }).catch(error => {
+      setCatalogError(cached ? `Live catalog refresh failed. Showing saved data. ${error.message || ''}` : (error.message || 'Could not sync the live game catalog.'));
+      setLoadError(error.message || 'Could not load the store.');
+    });
+
+    const configTask = api('/api/store/config').then(data => {
+      setStore(current => ({ ...current, ...data }));
+      setConfigReady(true);
+      setConfigError('');
+      setDrive(current => current ? (data.drives.find(item => item.id === current.id) || current) : current);
+      const saved = savedBuildRef.current;
+      if (saved?.drive) setDrive(data.drives.find(item => item.id === saved.drive.id) || null);
+    }).catch(error => {
+      setConfigError(cached ? `Live settings refresh failed. Showing saved settings. ${error.message || ''}` : (error.message || 'Could not load drive and store options.'));
+    });
+
+    await Promise.allSettled([gamesTask, configTask]);
+    setLoading(false);
   }
 
   useEffect(() => {
+    let active = true;
+    // This small, same-origin catalog lets first-time visitors browse before
+    // the live database request completes. It is replaced by authoritative
+    // Supabase rows as soon as the game query succeeds.
+    fetch('/catalog/games.json', { cache: 'force-cache' }).then(response => {
+      if (!response.ok) throw new Error(`Catalog file unavailable (${response.status}).`);
+      return response.json();
+    }).then(rows => {
+      if (!active || liveCatalogRef.current || !Array.isArray(rows)) return;
+      const previewGames = rows.map(game => ({
+        ...game,
+        id: `preview:${String(game.name || '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        tier: ({ low: 'light', mid: 'medium', medium: 'medium', light: 'light', high: 'high' })[String(game.tier || '').toLowerCase()] || game.tier || 'medium',
+        is_preview: true,
+      }));
+      setStore(current => liveCatalogRef.current ? current : ({ ...current, games: previewGames }));
+    }).catch(error => {
+      if (active && !liveCatalogRef.current) setCatalogError(error.message || 'Could not load the catalog preview.');
+    });
+
     reload();
-    if (!authClient) return undefined;
+    if (!authClient) return () => { active = false; };
     authClient.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = authClient.auth.onAuthStateChange((_event, currentSession) => setSession(currentSession));
-    return () => data.subscription.unsubscribe();
+    return () => { active = false; data.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
-    if (!loading && !loadError && !drive && store.drives.length) setModal('drive');
-  }, [loading, loadError, drive, store.drives.length]);
+    if (!loading && configReady && !configError && !drive && store.drives.length) setModal('drive');
+  }, [loading, configReady, configError, drive, store.drives.length]);
 
   useEffect(() => {
+    // Persist the latest successful live snapshot for returning visitors.
+    if (catalogReady && configReady && store.games.length) writeStoreCache(store);
+  }, [catalogReady, configReady, store]);
+
+  useEffect(() => {
+    // Do not overwrite a returning visitor's saved build until both live data
+    // sources have hydrated and the saved IDs can be validated.
+    if (!catalogReady || !configReady) return;
     localStorage.setItem('ags-build', JSON.stringify({ drive, selected, addonQty }));
-  }, [drive, selected, addonQty]);
+  }, [catalogReady, configReady, drive, selected, addonQty]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -128,8 +216,12 @@ export default function App() {
   }
 
   function toggleGame(game) {
+    if (!catalogReady || game.is_preview) { setNotice('Syncing the live game catalog. Please try adding this game in a moment.'); return; }
     if (selected.includes(game.id)) { setSelected(current => current.filter(id => id !== game.id)); return; }
-    if (!drive) { setModal('drive'); return; }
+    if (!drive) {
+      if (!configReady) { setNotice('Drive options are still loading. Please try again shortly.'); return; }
+      setModal('drive'); return;
+    }
     if (used + Number(game.size_gb) > Number(drive.usable_gb)) {
       setNotice(`Not enough space for ${game.name}. Choose a larger drive or remove games.`);
       return;
@@ -138,7 +230,11 @@ export default function App() {
   }
 
   function selectAll() {
-    if (!drive) { setModal('drive'); return; }
+    if (!catalogReady) { setNotice('The live game catalog is still syncing. Please try again in a moment.'); return; }
+    if (!drive) {
+      if (!configReady) { setNotice('Drive options are still loading. Please try again shortly.'); return; }
+      setModal('drive'); return;
+    }
     const ids = [...selected];
     let size = used;
     for (const game of filtered) {
@@ -389,12 +485,13 @@ export default function App() {
   return <>
     <header className="topbar"><Brand onHome={() => { setAdmin(false); setDrawer(false); }}/><div className="top-actions"><button className="utility" onClick={() => setModal('restore')}><ArrowUpDown size={16}/> ENTER CODE</button><button className="utility" onClick={() => session ? (admin ? setAdmin(false) : (setAdmin(true), loadAdmin('games'))) : setModal('login')}><ShieldCheck size={16}/> ADMIN</button></div></header>
     {admin ? <AdminConsole tab={adminTab} rows={adminRows} editRow={editRow} setEditRow={setEditRow} onSearchCovers={searchGameCovers} onSearchLandscapeCovers={searchLandscapeCovers} onBulkSearchCovers={scanBulkGameCovers} onBulkApplyCovers={applyBulkGameCovers} onTab={loadAdmin} onSave={saveAdmin} onDelete={deleteAdmin} onImport={importGames} onExport={exportGames} onSignOut={logout} onStatus={updateOrderStatus} onDeleteOrder={deleteOrder} onOrdersMonth={month => loadAdmin('orders', session, { month })} ordersLoading={adminOrdersLoading} ordersError={adminOrdersError} onDownloadOrders={downloadMonthlyReport}/> : <Storefront
-      store={store} loadError={loadError} reload={reload} query={query} setQuery={setQuery} tier={tier} setTier={setTier} sort={sort} setSort={setSort}
+      store={store} loadError={loadError} catalogReady={catalogReady} configReady={configReady} catalogError={catalogError} configError={configError} reload={reload} query={query} setQuery={setQuery} tier={tier} setTier={setTier} sort={sort} setSort={setSort}
       category={category} setCategory={setCategory} newOnly={newOnly} setNewOnly={setNewOnly} popularOnly={popularOnly} setPopularOnly={setPopularOnly} filtered={filtered} page={page} setPage={setPage}
       pageSize={pageSize} totalPages={totalPages} selected={selected} selectedGames={selectedGames} drive={drive} used={used} total={total}
       onToggleGame={toggleGame} onSelectAll={selectAll} onClear={() => setSelected([])} onRemove={id => setSelected(current => current.filter(item => item !== id))}
-      addonQty={addonQty} onAddonQty={updateAddon} onChooseDrive={() => setModal('drive')} onCheckout={() => { setDrawer(false); setModal('checkout'); }}
+      addonQty={addonQty} onAddonQty={updateAddon} onCheckout={() => { setDrawer(false); setModal('checkout'); }}
       onOpenDrawer={() => setDrawer(true)} drawer={drawer} onCloseDrawer={() => setDrawer(false)} canCheckout={canCheckout}
+      onChooseDrive={() => { if (!configReady) { setNotice('Drive options are still loading. Please try again shortly.'); return; } setModal('drive'); }}
     />}
     <ShopDialogs modal={modal} setModal={setModal} store={store} drive={drive} onPickDrive={pickDrive}
       restoreCode={restoreCode} setRestoreCode={setRestoreCode} onRestore={restore} onLogin={login} authError={authError}

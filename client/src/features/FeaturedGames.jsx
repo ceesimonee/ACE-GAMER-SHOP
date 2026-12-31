@@ -63,7 +63,7 @@ function nextIndexWithDifferentGame(games, start, forbiddenId) {
   return index;
 }
 
-export default function FeaturedGames({ games, selected, onToggleGame }) {
+export default function FeaturedGames({ games, selected, onToggleGame, catalogReady = true }) {
   const featured = useMemo(() => shuffledGames(games), [games]);
   const railSequence = useMemo(() => resolveTopPicks(games), [games]);
   const [heroIndex, setHeroIndex] = useState(0);
@@ -159,7 +159,7 @@ export default function FeaturedGames({ games, selected, onToggleGame }) {
         <h2>{activeGame.name}</h2>
         <div className="featured-badges"><span>PC</span><span>{activeGame.category || 'Game'}</span><span>{Number(activeGame.size_gb || 0)} GB</span><span>{tierName(activeGame.tier)}</span></div>
         <p>{descriptionFor(activeGame)}</p>
-        <button className={`featured-add ${selected.includes(activeGame.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(activeGame)}>
+        <button className={`featured-add ${selected.includes(activeGame.id) ? 'is-added' : ''}`} onClick={() => onToggleGame(activeGame)} disabled={!catalogReady}>
           {selected.includes(activeGame.id) ? <Check size={16}/> : <Plus size={16}/>} {selected.includes(activeGame.id) ? 'ADDED TO BUILD' : 'ADD TO BUILD'}
         </button>
       </div>

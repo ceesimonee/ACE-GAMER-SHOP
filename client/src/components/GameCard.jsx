@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { tierName } from '../lib/catalog.js';
 
-export default function GameCard({ game, selected, onClick }) {
+export default function GameCard({ game, selected, disabled = false, onClick }) {
   const [badImage, setBadImage] = useState(false);
-  return <button className={`game-card ${selected ? 'picked' : ''}`} onClick={onClick} aria-pressed={selected}>
+  return <button className={`game-card ${selected ? 'picked' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={selected} title={disabled ? 'Syncing live game data — selection will be available shortly.' : undefined}>
     <span className="corner tl"/><span className="corner br"/>
     <div className="cover">
       {game.image_url && !badImage

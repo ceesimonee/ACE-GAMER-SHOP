@@ -67,6 +67,26 @@ app.get('/api/store', db, async (_req,res) => {
   res.json({ games:games.data, drives:drives.data, addons:addons.data, shipping:shipping.data, messengerUrl:process.env.FACEBOOK_MESSENGER_URL || '' });
 });
 
+// Split public store reads so the game catalog can become interactive without
+// waiting for unrelated drive, add-on, and shipping settings.
+app.get('/api/store/games', db, async (_req,res) => {
+  const {data,error} = await rows('games', q => q.order('name'));
+  if (error) return fail(res,error,500);
+  res.set('Cache-Control','no-store');
+  res.json({ games:data || [] });
+});
+app.get('/api/store/config', db, async (_req,res) => {
+  const [drives,addons,shipping] = await Promise.all([
+    rows('drive_tiers', q => q.eq('enabled',true).order('total_gb')),
+    rows('addons', q => q.eq('enabled',true).order('name')),
+    rows('shipping_methods', q => q.eq('enabled',true).order('name'))
+  ]);
+  const error = [drives,addons,shipping].find(x => x.error)?.error;
+  if (error) return fail(res,error,500);
+  res.set('Cache-Control','no-store');
+  res.json({ drives:drives.data || [], addons:addons.data || [], shipping:shipping.data || [], messengerUrl:process.env.FACEBOOK_MESSENGER_URL || '' });
+});
+
 app.post('/api/orders', db, orderLimiter, async (req,res) => {
   try {
     const { customer = {}, driveTierId, gameIds = [], addons = [], shippingMethod, paymentMethod } = req.body || {};

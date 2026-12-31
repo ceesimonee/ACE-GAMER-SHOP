@@ -209,3 +209,12 @@ img, video, canvas, svg {
 @media(max-width:850px){.hero-art{transition:opacity .25s ease;}.hero:hover .hero-art,.hero:focus-within .hero-art{transform:scale(.82);}.hero-telemetry{right:4px;bottom:4px;font-size:6px;}}
 @media(max-width:560px){.hero-art{right:-88px;opacity:.35;}.hero-core-hint{display:none;}.hero-telemetry{display:none;}}
 @media(prefers-reduced-motion:reduce){.hero,.hero:after,.hero-art,.hero-core-button,.hero-core-hint{transition:none!important;}.hero:after{display:none;}.ring-a{animation:none!important;}}
+
+/* Progressive first-visit catalog loading */
+.catalog-status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid #235467;border-radius:4px;background:#0d1b24;color:#9bd7e7;font-size:10px;line-height:1.5}.catalog-status .status-dot{flex:0 0 6px;margin:0 2px 0 0}.catalog-status-warning{border-color:#76552a;background:#211a10;color:#e9c982}.catalog-status .outline{flex:0 0 auto}.game-card:disabled{cursor:progress;opacity:.88}.game-card:disabled:hover{transform:none;border-color:#252c38}.featured-add:disabled{opacity:.55;cursor:progress}.hero-cta:disabled,.drive-select:disabled{opacity:.65;cursor:progress}
+
+
+/* Restored catalog quick filters: new releases and inline hardware specs */
+.catalog-section-head{align-items:flex-end;gap:14px}.catalog-heading{min-width:0;flex:1}.catalog-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.catalog-title-row h2{margin:0}.spec-filter-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.spec-filter{min-width:37px;padding:6px 9px;font-size:8px;letter-spacing:.5px}.spec-filter.selected{color:#a5edff;border-color:#1684a1;background:#0e749025;box-shadow:0 0 10px #06b6d422}.new-release-filter.selected{color:#f7d58a;border-color:#9a702c;background:#9a702c24}.game-filter-actions .filter-trigger{white-space:nowrap}
+@media(max-width:850px){.catalog-section-head{align-items:flex-start}.catalog-heading{width:100%}.game-filter-actions{justify-content:flex-start}}
+@media(max-width:560px){.catalog-section-head{gap:9px}.catalog-title-row{gap:7px}.catalog-title-row h2{font-size:21px}.spec-filter-actions{gap:4px}.spec-filter{padding:6px 7px;min-width:32px;font-size:7px}.game-filter-actions{width:100%;justify-content:flex-start;gap:5px}.game-filter-actions .filter-trigger{padding:8px 7px;font-size:7px;letter-spacing:0}}
